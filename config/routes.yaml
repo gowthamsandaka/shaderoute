@@ -1,0 +1,36 @@
+city: Chennai
+country: India
+timezone: Asia/Kolkata
+routes:
+  - trip_id: panagal_to_natesan
+    name: Panagal Park to Natesan Park
+    from_label: Panagal Park
+    from_lat: 13.0410
+    from_lon: 80.2342
+    to_label: Natesan Park
+    to_lat: 13.0342
+    to_lon: 80.2337
+  - trip_id: teynampet_to_natesan
+    name: Teynampet Metro to Natesan Park
+    from_label: Teynampet Metro Station
+    from_lat: 13.0406
+    from_lon: 80.2478
+    to_label: Natesan Park
+    to_lat: 13.0342
+    to_lon: 80.2337
+  - trip_id: teynampet_to_valluvar
+    name: Teynampet Metro to Valluvar Kottam
+    from_label: Teynampet Metro Station
+    from_lat: 13.0406
+    from_lon: 80.2478
+    to_label: Valluvar Kottam
+    to_lat: 13.0520
+    to_lon: 80.2437
+  - trip_id: panagal_to_valluvar
+    name: Panagal Park to Valluvar Kottam
+    from_label: Panagal Park
+    from_lat: 13.0410
+    from_lon: 80.2342
+    to_label: Valluvar Kottam
+    to_lat: 13.0520
+    to_lon: 80.2437

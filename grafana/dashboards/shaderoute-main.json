@@ -1,0 +1,241 @@
+{
+  "id": null,
+  "uid": "shaderoute-main",
+  "title": "ShadeRoute - How hot is my walk?",
+  "description": "Choose a trip and departure hour. Compare direct sun, extra walking and archived or live weather. ShadeRoute is an estimate, not heat-safety advice.",
+  "tags": ["shaderoute", "chennai", "sun-and-shade"],
+  "editable": false,
+  "schemaVersion": 42,
+  "version": 1,
+  "fiscalYearStartMonth": 0,
+  "weekStart": "",
+  "timezone": "Asia/Kolkata",
+  "refresh": "1h",
+  "time": {"from": "now/d", "to": "now/d+1d"},
+  "timepicker": {"hidden": true},
+  "annotations": {"list": [{
+    "builtIn": 1,
+    "datasource": {"type": "grafana", "uid": "-- Grafana --"},
+    "enable": true,
+    "hide": true,
+    "iconColor": "rgba(0, 211, 255, 1)",
+    "name": "Annotations & Alerts",
+    "type": "dashboard"
+  }]},
+  "links": [
+    {"title": "Data & pipeline health", "type": "link", "url": "/d/shaderoute-health", "targetBlank": false},
+    {"title": "Public summer replay", "type": "link", "url": "/d/shaderoute-public", "targetBlank": false}
+  ],
+  "graphTooltip": 1,
+  "templating": {
+    "list": [
+      {
+        "name": "scenario", "label": "Weather scenario", "type": "custom",
+        "query": "Live forecast : live,Summer replay : summer_replay",
+        "current": {"text": "Live forecast", "value": "live"},
+        "options": [
+          {"text": "Live forecast", "value": "live", "selected": true},
+          {"text": "Summer replay", "value": "summer_replay", "selected": false}
+        ],
+        "multi": false, "includeAll": false, "hide": 0, "skipUrlSync": false
+      },
+      {
+        "name": "trip", "label": "My walk", "type": "query",
+        "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+        "query": "SELECT min(r.from_label || ' → ' || r.to_label) AS __text, r.trip_id AS __value FROM routes r GROUP BY r.trip_id ORDER BY __text",
+        "definition": "Origin → destination pairs from the routes table",
+        "current": {"text": "Panagal Park → Natesan Park", "value": "panagal_to_natesan"},
+        "options": [], "refresh": 1, "sort": 0, "multi": false, "includeAll": false, "hide": 0
+      },
+      {
+        "name": "departure_hour", "label": "Leave at (IST)", "type": "custom",
+        "query": "06,07,08,09,10,11,12,13,14,15,16,17,18",
+        "current": {"text": "12", "value": "12"},
+        "options": [
+          {"text": "06", "value": "06", "selected": false},
+          {"text": "07", "value": "07", "selected": false},
+          {"text": "08", "value": "08", "selected": false},
+          {"text": "09", "value": "09", "selected": false},
+          {"text": "10", "value": "10", "selected": false},
+          {"text": "11", "value": "11", "selected": false},
+          {"text": "12", "value": "12", "selected": true},
+          {"text": "13", "value": "13", "selected": false},
+          {"text": "14", "value": "14", "selected": false},
+          {"text": "15", "value": "15", "selected": false},
+          {"text": "16", "value": "16", "selected": false},
+          {"text": "17", "value": "17", "selected": false},
+          {"text": "18", "value": "18", "selected": false}
+        ],
+        "multi": false, "includeAll": false, "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Take this route",
+      "description": "At your selected hour, lowest sun_minutes wins. Ties prefer less hot sun, then shorter walking time. The shade-preferring route is not always the winner.",
+      "gridPos": {"x": 0, "y": 0, "w": 8, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#5794F2"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "/.*/", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT CASE s.variant WHEN 'shade' THEN 'Shade-preferring' ELSE 'Fastest' END AS \"Best route\" FROM route_hour_summary s WHERE s.scenario = ${scenario:sqlstring} AND s.trip_id = ${trip:sqlstring} AND s.hour_local = ${departure_hour:sqlstring}::int AND s.date = CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END ORDER BY s.sun_minutes, s.heat_sun_minutes, s.walking_minutes, s.variant LIMIT 1"}]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Fastest sun",
+      "description": "Walking minutes × unshaded fraction. Lower is better; clouds are shown separately.",
+      "gridPos": {"x": 8, "y": 0, "w": 4, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "#FF9830"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT s.sun_minutes AS \"Sun minutes\" FROM route_hour_summary s WHERE s.scenario = ${scenario:sqlstring} AND s.trip_id = ${trip:sqlstring} AND s.variant = 'fastest' AND s.hour_local = ${departure_hour:sqlstring}::int AND s.date = CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END"}]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Shade sun",
+      "description": "The shade-preferring alternative's direct-sun minutes at your selected departure hour.",
+      "gridPos": {"x": 12, "y": 0, "w": 4, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "#5794F2"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT s.sun_minutes AS \"Sun minutes\" FROM route_hour_summary s WHERE s.scenario = ${scenario:sqlstring} AND s.trip_id = ${trip:sqlstring} AND s.variant = 'shade' AND s.hour_local = ${departure_hour:sqlstring}::int AND s.date = CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END"}]
+    },
+    {
+      "id": 10, "type": "stat", "title": "Best departure",
+      "description": "Best sampled departure hour across both routes, 06–18 IST. Lowest sun minutes, then hot-sun minutes, then earliest hour and shortest walk. Low-sun hours are explicitly labelled; this is not a safety recommendation.",
+      "gridPos": {"x": 16, "y": 0, "w": 8, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#73BF69"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "text": {"valueSize": 22}, "reduceOptions": {"calcs": ["lastNotNull"], "fields": "/.*/", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT lpad(s.hour_local::text, 2, '0') || ':00 IST · ' || CASE s.variant WHEN 'shade' THEN 'shade route' ELSE 'fastest' END || ' · ' || round(s.sun_minutes::numeric, 1)::text || ' min sun' || CASE WHEN s.sun_elevation < 3 THEN ' (sun low / not up)' ELSE '' END AS \"Best departure\" FROM route_hour_summary s WHERE s.scenario = ${scenario:sqlstring} AND s.trip_id = ${trip:sqlstring} AND s.date = CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END ORDER BY s.sun_minutes, s.heat_sun_minutes, s.hour_local, s.walking_minutes, s.variant LIMIT 1"}]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Extra walk",
+      "description": "Shade route walking time minus fastest route walking time; not a sun-minutes saving.",
+      "gridPos": {"x": 0, "y": 4, "w": 4, "h": 3},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "#B877D9"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT max(s.walking_minutes) FILTER (WHERE s.variant = 'shade') - max(s.walking_minutes) FILTER (WHERE s.variant = 'fastest') AS \"Extra walking minutes\" FROM route_hour_summary s WHERE s.scenario = ${scenario:sqlstring} AND s.trip_id = ${trip:sqlstring} AND s.hour_local = ${departure_hour:sqlstring}::int AND s.date = CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END"}]
+    },
+    {
+      "id": 5, "type": "stat", "title": "Feels like",
+      "description": "Open-Meteo apparent temperature at departure, not a measured street-level or shaded temperature.",
+      "gridPos": {"x": 4, "y": 4, "w": 4, "h": 3},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"unit": "celsius", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "#F2495C"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT max(s.apparent_temperature) AS \"Feels like\" FROM route_hour_summary s WHERE s.scenario = ${scenario:sqlstring} AND s.trip_id = ${trip:sqlstring} AND s.hour_local = ${departure_hour:sqlstring}::int AND s.date = CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END"}]
+    },
+    {
+      "id": 6, "type": "stat", "title": "UV",
+      "description": "UV index at departure, not a personal UV-dose estimate. The archive may omit UV: Not provided by source is shown instead of inventing a number.",
+      "gridPos": {"x": 8, "y": 4, "w": 3, "h": 3},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"decimals": 1, "color": {"mode": "fixed", "fixedColor": "#FF9830"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "/.*/", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT coalesce(round(max(s.uv_index)::numeric, 1)::text, 'Not provided by source') AS \"UV index\" FROM route_hour_summary s WHERE s.scenario = ${scenario:sqlstring} AND s.trip_id = ${trip:sqlstring} AND s.hour_local = ${departure_hour:sqlstring}::int AND s.date = CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END"}]
+    },
+    {
+      "id": 7, "type": "stat", "title": "Cloud",
+      "description": "Heavy clouds reduce direct sun. They do not change our geometric shadow map or sun-minute calculation.",
+      "gridPos": {"x": 11, "y": 4, "w": 3, "h": 3},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"unit": "percent", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "#8F9BA8"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT max(s.cloud_cover) AS \"Cloud cover\" FROM route_hour_summary s WHERE s.scenario = ${scenario:sqlstring} AND s.trip_id = ${trip:sqlstring} AND s.hour_local = ${departure_hour:sqlstring}::int AND s.date = CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END"}]
+    },
+    {
+      "id": 8, "type": "stat", "title": "Weather age",
+      "description": "Minutes since the latest actual weather_hourly fetch for this scenario/date, even when the live sources entry is absent. Live older than 120 min is stale. Replay age is fetch age, not the age of its archived observation.",
+      "gridPos": {"x": 14, "y": 4, "w": 6, "h": 3},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"unit": "m", "decimals": 0, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "#73BF69"}, {"color": "#FF9830", "value": 120}, {"color": "#F2495C", "value": 240}]}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT extract(epoch FROM now() - max(w.fetched_at)) / 60 AS \"Fetch age\" FROM weather_hourly w WHERE w.scenario = ${scenario:sqlstring} AND (w.ts AT TIME ZONE 'Asia/Kolkata')::date = CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END"}]
+    },
+    {
+      "id": 9, "type": "stat", "title": "Selected date",
+      "description": "Live is today's Asia/Kolkata date, never yesterday's fallback. Summer replay is selected from the stored summary date, independent of the dashboard time picker.",
+      "gridPos": {"x": 20, "y": 4, "w": 4, "h": 3},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#8F9BA8"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "text": {"valueSize": 20}, "reduceOptions": {"calcs": ["lastNotNull"], "fields": "/.*/", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT to_char(CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END, 'YYYY-MM-DD') AS \"Selected date\""}]
+    },
+    {
+      "id": 11, "type": "geomap", "title": "My walk at ${departure_hour}:00 · blue shade / orange sun",
+      "description": "Both route variants, sampled every 5 m. Blue = numeric shaded 1; orange = direct sun 0. Hover for the route variant. At low sun (<3°), the model marks shade. Basemap © OpenStreetMap contributors.",
+      "gridPos": {"x": 0, "y": 7, "w": 24, "h": 12},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {
+        "defaults": {"color": {"mode": "fixed", "fixedColor": "#FF9830"}, "custom": {"hideFrom": {"legend": false, "tooltip": false, "viz": false}}},
+        "overrides": [{"matcher": {"id": "byName", "options": "shaded"}, "properties": [
+          {"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF9830"}},
+          {"id": "mappings", "value": [{"type": "value", "options": {"0": {"text": "Direct sun", "color": "#FF9830", "index": 0}, "1": {"text": "Shade", "color": "#5794F2", "index": 1}}}]},
+          {"id": "thresholds", "value": {"mode": "absolute", "steps": [{"color": "#FF9830"}, {"color": "#5794F2", "value": 1}]}}
+        ]}]
+      },
+      "options": {
+        "basemap": {"name": "OpenStreetMap", "type": "osm-standard", "config": {}},
+        "controls": {"showZoom": true, "mouseWheelZoom": false, "showAttribution": true, "showScale": true, "showMeasure": false, "showDebug": false},
+        "view": {"id": "fit", "allLayers": true, "padding": 20, "zoom": 16},
+        "tooltip": {"mode": "details"},
+        "layers": [{
+          "name": "0 sun / 1 shade · © OpenStreetMap contributors", "type": "markers", "tooltip": true,
+          "location": {"mode": "coords", "latitude": "latitude", "longitude": "longitude"},
+          "config": {"showLegend": true, "style": {"color": {"field": "shaded", "fixed": "#FF9830"}, "size": {"fixed": 5, "min": 3, "max": 8}, "opacity": 0.85, "symbol": {"mode": "fixed", "fixed": "img/icons/marker/circle.svg"}}}
+        }]
+      },
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT p.lat AS latitude, p.lon AS longitude, ps.shaded::int AS shaded, CASE WHEN ps.shaded THEN 'Shade' ELSE 'Direct sun' END AS shade_state, r.name AS route, r.variant AS variant, ps.seq AS sample, to_char(ps.date, 'YYYY-MM-DD') AS model_date, lpad(ps.hour_local::text, 2, '0') || ':00 IST' AS departure FROM route_points p JOIN point_shade ps ON ps.route_id = p.route_id AND ps.seq = p.seq JOIN routes r ON r.route_id = p.route_id WHERE ps.scenario = ${scenario:sqlstring} AND r.trip_id = ${trip:sqlstring} AND ps.hour_local = ${departure_hour:sqlstring}::int AND ps.date = CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END ORDER BY r.variant, p.seq"}]
+    },
+    {
+      "id": 16, "type": "barchart", "title": "When should I leave? · sun and hot-sun minutes",
+      "description": "All 13 departure hours for this trip/date, both routes. Orange = fastest sun; blue = shade-route sun; red/cyan = the portion counted only when apparent temperature ≥32°C and sun is up. Hot sun is a subset, not added exposure. Best sampled hour is highlighted in the decision header.",
+      "gridPos": {"x": 0, "y": 19, "w": 24, "h": 10},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "min": 0, "color": {"mode": "palette-classic"}}, "overrides": [
+        {"matcher": {"id": "byName", "options": "Fastest · sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF9830"}}]},
+        {"matcher": {"id": "byName", "options": "Shade · sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#5794F2"}}]},
+        {"matcher": {"id": "byName", "options": "Fastest · hot sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#F2495C"}}]},
+        {"matcher": {"id": "byName", "options": "Shade · hot sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#8AB8FF"}}]}
+      ]},
+      "options": {"orientation": "vertical", "xField": "Departure (IST)", "stacking": "none", "groupWidth": 0.8, "barWidth": 0.85, "showValue": "never", "xTickLabelRotation": -45, "xTickLabelSpacing": 100, "xTickLabelMaxLength": 5, "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT lpad(s.hour_local::text, 2, '0') || ':00' AS \"Departure (IST)\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · sun minutes\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · sun minutes\", round((max(s.heat_sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · hot sun minutes\", round((max(s.heat_sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · hot sun minutes\" FROM route_hour_summary s WHERE s.scenario = ${scenario:sqlstring} AND s.trip_id = ${trip:sqlstring} AND s.date = CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END GROUP BY s.hour_local ORDER BY s.hour_local"}]
+    },
+    {
+      "id": 12, "type": "table", "title": "Two routes · the trade-off at ${departure_hour}:00",
+      "description": "Same origin/destination. Compare actual route length, walk duration, shade, sun and weather. Shade % alone does not account for the extra walk.",
+      "gridPos": {"x": 0, "y": 29, "w": 24, "h": 6},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"decimals": 1, "custom": {"align": "auto", "cellOptions": {"type": "auto"}}}, "overrides": [
+        {"matcher": {"id": "byName", "options": "Length (m)"}, "properties": [{"id": "unit", "value": "lengthm"}, {"id": "decimals", "value": 0}]},
+        {"matcher": {"id": "byRegexp", "options": ".*minutes.*"}, "properties": [{"id": "unit", "value": "m"}]},
+        {"matcher": {"id": "byRegexp", "options": ".*%.*"}, "properties": [{"id": "unit", "value": "percent"}]},
+        {"matcher": {"id": "byName", "options": "Feels like (°C)"}, "properties": [{"id": "unit", "value": "celsius"}]}
+      ]},
+      "options": {"showHeader": true, "cellHeight": "sm", "sortBy": [{"displayName": "Sun minutes", "desc": false}], "footer": {"show": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT r.name AS \"Route\", s.variant AS \"Variant\", round(r.length_m::numeric) AS \"Length (m)\", round(s.walking_minutes::numeric, 1) AS \"Walk minutes\", round((s.shade_fraction * 100)::numeric, 1) AS \"Shade %\", round(s.sun_minutes::numeric, 1) AS \"Sun minutes\", round(s.heat_sun_minutes::numeric, 1) AS \"Hot-sun minutes\", round(s.apparent_temperature::numeric, 1) AS \"Feels like (°C)\", round(s.cloud_cover::numeric, 0) AS \"Cloud %\", round(s.uv_index::numeric, 1) AS \"UV index\" FROM route_hour_summary s JOIN routes r ON r.route_id = s.route_id WHERE s.scenario = ${scenario:sqlstring} AND s.trip_id = ${trip:sqlstring} AND s.hour_local = ${departure_hour:sqlstring}::int AND s.date = CASE WHEN ${scenario:sqlstring} = 'live' THEN (now() AT TIME ZONE 'Asia/Kolkata')::date ELSE (SELECT max(d.date) FROM route_hour_summary d WHERE d.scenario = 'summer_replay') END ORDER BY s.sun_minutes, s.walking_minutes"}]
+    },
+    {
+      "id": 13, "type": "text", "title": "How we know · and what we do not",
+      "gridPos": {"x": 0, "y": 35, "w": 24, "h": 6},
+      "options": {"mode": "markdown", "content": "**An estimate, not medical or heat-safety advice.** A blue point means geometric shade, not a measured cooler temperature. Buildings and tree heights are combined on a **2 m grid**, shadows are ray-marched and each route is sampled every **5 m**. Walking speed: **4.8 km/h**. Weather is held at the departure hour, not updated minute by minute. **Sun minutes = walk minutes × (1 − shade fraction)**; hot-sun minutes count only when apparent temperature is **at least 32°C** and the sun is up. Below **3° sun elevation**, the model marks shade / sun not up.\n\n**Clouds matter:** heavy cloud reduces direct sunlight but does not alter our geometric shadow mask. OSM heights are often missing; defaulted heights and canopy acquisition dates below expose that uncertainty. Trees, building changes and sidewalk obstructions may differ from the source data. Lowest sun is not necessarily the fastest or safest walk.\n\n**Attribution:** [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · ODbL. [Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps](https://data.source.coop/tge-labs/meta-chm-v2/) · CC BY 4.0. [Weather data by Open-Meteo.com](https://open-meteo.com/) · CC BY 4.0. Sun position computed locally with pvlib. Replay reads stored archive data and never needs a new weather request."}
+    },
+    {
+      "id": 14, "type": "table", "title": "Sources · licenses, observation dates and fetches",
+      "description": "Live-weather provenance is read directly from weather_hourly if the sources registry lacks a live entry. Acquisition dates are not fetch dates.",
+      "gridPos": {"x": 0, "y": 41, "w": 24, "h": 8},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"custom": {"cellOptions": {"type": "auto"}, "filterable": true}}, "overrides": [{"matcher": {"id": "byName", "options": "URL"}, "properties": [{"id": "links", "value": [{"title": "Open source", "url": "${__value.raw}", "targetBlank": true}]}]}]},
+      "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT src.name AS \"Source\", src.license AS \"License\", src.attribution AS \"Attribution\", coalesce(nullif(src.data_date, ''), 'Not recorded') AS \"Observation / imagery dates\", coalesce(to_char(src.fetched_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') || ' IST', 'Not recorded') AS \"Fetched\", src.url AS \"URL\", coalesce(nullif(src.notes, ''), 'No additional notes') AS \"Notes\" FROM sources src UNION ALL SELECT 'Open-Meteo live forecast · ' || w.source, 'CC BY 4.0', 'Weather data by Open-Meteo.com', to_char(min(w.ts) AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') || ' to ' || to_char(max(w.ts) AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD'), to_char(max(w.fetched_at) AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') || ' IST', 'https://open-meteo.com/', 'Stored forecast; fetch age is shown above. No street-level measurements.' FROM weather_hourly w WHERE w.scenario = 'live' GROUP BY w.source ORDER BY \"Source\""}]
+    },
+    {
+      "id": 15, "type": "table", "title": "Coverage · missing height tags are visible",
+      "description": "Measured coverage from the database. Missing separate height-tag/levels percentages are explicitly Not recorded, never inferred or fabricated. Defaulted heights are a major uncertainty.",
+      "gridPos": {"x": 0, "y": 49, "w": 24, "h": 8},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT c.metric AS \"Coverage metric\", round(c.value::numeric, 2)::text || CASE WHEN c.metric LIKE '%pct' THEN ' %' ELSE '' END AS \"Measured value\", c.notes AS \"Meaning / limitation\" FROM coverage c UNION ALL SELECT wanted.metric, 'Not recorded', 'Separate OSM height/levels coverage must be recorded by the pipeline; no estimate is substituted.' FROM (VALUES ('building_height_tag_pct', 'buildings_with_height_tag_pct'), ('building_levels_pct', 'buildings_with_levels_pct')) AS wanted(metric, alias) WHERE NOT EXISTS (SELECT 1 FROM coverage c WHERE c.metric IN (wanted.metric, wanted.alias)) ORDER BY \"Coverage metric\""}]
+    }
+  ]
+}

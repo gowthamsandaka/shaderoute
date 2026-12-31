@@ -1,0 +1,18 @@
+apiVersion: 1
+datasources:
+  - name: ShadeRoute PostgreSQL
+    uid: shaderoute-postgres
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    user: shaderoute_reader
+    database: shaderoute
+    isDefault: true
+    editable: false
+    jsonData:
+      database: shaderoute
+      postgresVersion: 1700
+      sslmode: disable
+      timescaledb: false
+    secureJsonData:
+      password: $__env{GRAFANA_DB_PASSWORD}

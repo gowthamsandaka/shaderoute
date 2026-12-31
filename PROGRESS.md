@@ -1,0 +1,28 @@
+# Build progress
+
+## Phase 0 — Environment and access
+- [x] Ubuntu 22.04 WSL, Docker Engine 29.10.0, Compose 5.7.2.
+- [x] Docker runs in WSL; current Linux user is in the `docker` group. Docker Desktop distribution was not used.
+- [x] Project path: `/home/sandakag/projects/shaderoute`.
+- [x] Personal Grafana Cloud Free target, inventory and ShadeRoute folder verified through the user's GCX OAuth context.
+- [x] Main, health and fixed public-replay dashboard definitions deployed to the personal ShadeRoute folder and read back.
+- [x] Final Cloud updates verified with canonical source parity: 16 main, 11 health and 14 fixed replay panels. No Cloud data validation is claimed.
+- [ ] Cloud datasource and public share link: blocked by explicit HTTP 403 from the PDC plugin proxy; normal permission remediation required, no bypass.
+- [x] Existing GitHub CLI account `gowthamsandaka` verified through WSL interoperability; personal public repository created and read back. Linux Git push is pending.
+
+## Implementation
+- [x] Initial repository, Compose services, PostGIS schema, Grafana provisioning, and data/config contracts.
+- [x] OSM walking/building, Meta/WRI canopy COG, and Open-Meteo forecast/archive ingestion modules.
+- [x] 2 m height grid, local pvlib solar positions, ray-marched shade, and fastest/shade-aware routes.
+- [x] Initial worker orchestration, focused tests, and two provisioned dashboard definitions.
+- [x] Worker container build and 22 tests with actual-PostGIS integration enabled.
+- [x] Live and replay ingestion completed: 8 routes and 104 hourly summaries per scenario; selected replay date is 2026-05-21.
+- [x] Main interactive decision, pipeline-health and fixed replay dashboards provisioned. Validation passed 104 combinations, 1,583 SQL queries and 53 Grafana results; source-identical local readback verified.
+- [x] Weather outage retention/logging, read-only role restrictions and cached offline replay recomputation tested.
+- [x] Real replay shadow images at 08:00, noon and 16:00 exported and visually checked.
+- [x] First-run secret generation, optional restricted PDC service, native Git initialization, architecture/hosting/submission documentation and CI worker tests.
+- [x] Four Chromium browser tests passed, including all lazy dashboard panels, rendered route map and anonymous write denial; desktop/mobile/map screenshots saved.
+- [x] Final mobile heroes have readable spaced/rotated hour labels, and maps display OSM credit. Cached replay completed on an internal no-egress Docker network with 104 retained summaries.
+- [ ] Final fresh-clone test of the updated project.
+- [ ] GitHub source publication using Linux Git and the verified gowthamsandaka CLI credential helper.
+- [x] Earlier clean-room Compose run completed with 8 routes and 208 route-hour summaries; its temporary resources were removed. Final updated-source validation remains separate.

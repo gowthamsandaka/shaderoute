@@ -1,0 +1,96 @@
+name: shaderoute
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-shaderoute}
+      POSTGRES_USER: ${POSTGRES_USER:-shaderoute_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?Set GRAFANA_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [shaderoute]
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_THEME: dark
+      GF_SERVER_ROOT_URL: http://localhost:${GRAFANA_PORT:-3300}/
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+    ports:
+      - "0.0.0.0:${GRAFANA_PORT:-3300}:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/grafana.ini:/etc/grafana/grafana.ini:ro
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+    networks: [shaderoute]
+
+  worker:
+    build:
+      context: ./worker
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-shaderoute}
+      DB_USER: ${POSTGRES_USER:-shaderoute_admin}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      TZ: Asia/Kolkata
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - shaderoute-data:/data
+      - ./config:/app/config:ro
+      - ./docs/screenshots:/app/docs/screenshots
+      - ./DECISIONS.md:/app/DECISIONS.md
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [shaderoute]
+
+  pdc:
+    image: grafana/pdc-agent:latest
+    profiles: [cloud]
+    restart: unless-stopped
+    environment:
+      GCLOUD_PDC_SIGNING_TOKEN: ${GCLOUD_PDC_SIGNING_TOKEN:-}
+      GCLOUD_HOSTED_GRAFANA_ID: ${GCLOUD_HOSTED_GRAFANA_ID:-1443997}
+      GCLOUD_PDC_CLUSTER: ${GCLOUD_PDC_CLUSTER:-prod-ap-south-1}
+    command:
+      - -ssh-flag=-o PermitRemoteOpen=postgres:5432
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [shaderoute]
+
+networks:
+  shaderoute:
+volumes:
+  postgres-data:
+  grafana-data:
+  shaderoute-data:

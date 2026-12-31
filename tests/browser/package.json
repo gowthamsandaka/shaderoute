@@ -1,0 +1,12 @@
+{
+  "name": "shaderoute-browser-validation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node --check dashboard.spec.mjs",
+    "test": "playwright test --workers=1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0"
+  }
+}

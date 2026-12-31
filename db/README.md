@@ -1,0 +1,1 @@
+Postgres runs PostGIS in the Compose network. `db/init/000_reader.sh` creates the dedicated Grafana reader from `.env`; `001_schema.sql` creates application tables and grants read-only access. Initialization scripts run only on a fresh Postgres data volume.

@@ -1,0 +1,130 @@
+{
+  "id": null,
+  "uid": "shaderoute-health",
+  "title": "ShadeRoute - Data & pipeline health",
+  "description": "Latest job status, last success, weather freshness and retained-data completeness. Historical failures are not hidden by a later successful run.",
+  "tags": ["shaderoute", "pipeline", "health"],
+  "editable": false,
+  "schemaVersion": 42,
+  "version": 1,
+  "fiscalYearStartMonth": 0,
+  "weekStart": "",
+  "graphTooltip": 0,
+  "timezone": "Asia/Kolkata",
+  "refresh": "1h",
+  "time": {"from": "now-24h", "to": "now"},
+  "timepicker": {"hidden": true},
+  "annotations": {"list": [{
+    "builtIn": 1,
+    "datasource": {"type": "grafana", "uid": "-- Grafana --"},
+    "enable": true,
+    "hide": true,
+    "iconColor": "rgba(0, 211, 255, 1)",
+    "name": "Annotations & Alerts",
+    "type": "dashboard"
+  }]},
+  "templating": {"list": []},
+  "links": [{"title": "How hot is my walk?", "type": "link", "url": "/d/shaderoute-main", "targetBlank": false}],
+  "panels": [
+    {
+      "id": 2, "type": "stat", "title": "Jobs whose latest run failed",
+      "description": "One latest run per job, not the total count of old failures.",
+      "gridPos": {"x": 0, "y": 0, "w": 5, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"decimals": 0, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "#73BF69"}, {"color": "#F2495C", "value": 1}]}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "WITH latest AS (SELECT DISTINCT ON (p.job) p.job, p.status FROM pipeline_runs p ORDER BY p.job, p.started_at DESC, p.run_id DESC) SELECT count(*) FILTER (WHERE l.status = 'failure') AS \"Failed jobs\" FROM latest l"}]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Jobs whose latest run is running",
+      "description": "An old abandoned running record is not counted if the job has a newer completed run. Inspect job age below.",
+      "gridPos": {"x": 5, "y": 0, "w": 5, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"decimals": 0, "color": {"mode": "fixed", "fixedColor": "#FF9830"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "WITH latest AS (SELECT DISTINCT ON (p.job) p.job, p.status FROM pipeline_runs p ORDER BY p.job, p.started_at DESC, p.run_id DESC) SELECT count(*) FILTER (WHERE l.status = 'running') AS \"Running jobs\" FROM latest l"}]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Live weather fetch age",
+      "description": "Actual weather_hourly timestamp; no dependence on a live sources row. 120+ minutes is stale; last good weather remains visible.",
+      "gridPos": {"x": 10, "y": 0, "w": 5, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"unit": "m", "decimals": 0, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "#73BF69"}, {"color": "#FF9830", "value": 120}, {"color": "#F2495C", "value": 240}]}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT extract(epoch FROM now() - max(w.fetched_at)) / 60 AS \"Fetch age\" FROM weather_hourly w WHERE w.scenario = 'live'"}]
+    },
+    {
+      "id": 5, "type": "stat", "title": "Stored route-hour summaries",
+      "gridPos": {"x": 15, "y": 0, "w": 4, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"decimals": 0, "color": {"mode": "fixed", "fixedColor": "#5794F2"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT count(*) AS \"Summary rows\" FROM route_hour_summary s"}]
+    },
+    {
+      "id": 6, "type": "stat", "title": "Weather job failures · last 24h",
+      "description": "Failure runs of fetch_live_weather or select_summer_replay, including retries that subsequently recovered. The failure table contains the recorded API/error messages.",
+      "gridPos": {"x": 19, "y": 0, "w": 5, "h": 4},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"decimals": 0, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "#73BF69"}, {"color": "#FF9830", "value": 1}]}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT count(*) AS \"Weather failures\" FROM pipeline_runs p WHERE p.status = 'failure' AND p.job IN ('fetch_live_weather', 'select_summer_replay') AND p.started_at >= now() - interval '24 hours'"}]
+    },
+    {
+      "id": 1, "type": "table", "title": "Every job · latest status and last successful run",
+      "description": "One row per job. Latest run selected deterministically by start time then run_id. Unfinished duration is elapsed time, not a completed runtime. Counts cover all retained runs.",
+      "gridPos": {"x": 0, "y": 4, "w": 24, "h": 9},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"decimals": 1, "custom": {"filterable": true}}, "overrides": [
+        {"matcher": {"id": "byName", "options": "Latest status"}, "properties": [
+          {"id": "mappings", "value": [{"type": "value", "options": {"success": {"text": "Success", "color": "#73BF69"}, "failure": {"text": "Failure", "color": "#F2495C"}, "running": {"text": "Running", "color": "#FF9830"}}}]},
+          {"id": "custom.cellOptions", "value": {"type": "color-text"}}
+        ]},
+        {"matcher": {"id": "byRegexp", "options": ".*age.*minutes.*"}, "properties": [{"id": "unit", "value": "m"}]},
+        {"matcher": {"id": "byName", "options": "Duration / elapsed (seconds)"}, "properties": [{"id": "unit", "value": "s"}]},
+        {"matcher": {"id": "byRegexp", "options": ".*rows|.*runs"}, "properties": [{"id": "decimals", "value": 0}]}
+      ]},
+      "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "WITH latest AS (SELECT DISTINCT ON (p.job) p.* FROM pipeline_runs p ORDER BY p.job, p.started_at DESC, p.run_id DESC), totals AS (SELECT p.job, max(p.finished_at) FILTER (WHERE p.status = 'success') AS last_success, count(*) FILTER (WHERE p.status = 'success') AS successes, count(*) FILTER (WHERE p.status = 'failure') AS failures, count(*) FILTER (WHERE p.status = 'running') AS running FROM pipeline_runs p GROUP BY p.job) SELECT l.job AS \"Job\", l.status AS \"Latest status\", to_char(l.started_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI:SS') || ' IST' AS \"Latest start\", round((extract(epoch FROM now() - l.started_at) / 60)::numeric, 1) AS \"Latest age (minutes)\", round(extract(epoch FROM coalesce(l.finished_at, now()) - l.started_at)::numeric, 2) AS \"Duration / elapsed (seconds)\", coalesce(l.rows, 0) AS \"Latest rows\", coalesce(to_char(t.last_success AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI:SS') || ' IST', 'Never succeeded') AS \"Last successful finish\", round((extract(epoch FROM now() - t.last_success) / 60)::numeric, 1) AS \"Success age (minutes)\", t.successes AS \"Success runs\", t.failures AS \"Failure runs\", t.running AS \"Unfinished runs\", coalesce(nullif(l.message, ''), 'No message') AS \"Latest message\" FROM latest l JOIN totals t ON t.job = l.job ORDER BY l.job"}]
+    },
+    {
+      "id": 7, "type": "table", "title": "Weather retained · forecast / archive coverage",
+      "description": "Fetch age and observation range are different. Replay may be fetched recently but describes an archived day. Archive UV can be absent without a failed weather job; missing UV and missing temperature/cloud are counted separately.",
+      "gridPos": {"x": 0, "y": 13, "w": 24, "h": 6},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"decimals": 1}, "overrides": [{"matcher": {"id": "byName", "options": "Fetch age (minutes)"}, "properties": [{"id": "unit", "value": "m"}]}, {"matcher": {"id": "byName", "options": "Retained hours"}, "properties": [{"id": "decimals", "value": 0}]}]},
+      "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT w.scenario AS \"Scenario\", w.source AS \"Source\", count(*) AS \"Retained hours\", to_char(min(w.ts) AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') || ' IST' AS \"First observation\", to_char(max(w.ts) AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') || ' IST' AS \"Last observation\", to_char(max(w.fetched_at) AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') || ' IST' AS \"Latest fetch\", round((extract(epoch FROM now() - max(w.fetched_at)) / 60)::numeric, 1) AS \"Fetch age (minutes)\", CASE WHEN w.scenario = 'summer_replay' THEN 'Stored archive; no hourly refresh needed' WHEN max(w.fetched_at) < now() - interval '120 minutes' THEN 'Stale forecast; last good data retained' ELSE 'Fresh forecast' END AS \"Freshness meaning\", count(*) FILTER (WHERE w.apparent_temperature IS NULL OR w.cloud_cover IS NULL) AS \"Missing temperature/cloud rows\", count(*) FILTER (WHERE w.uv_index IS NULL) AS \"UV not provided rows\" FROM weather_hourly w GROUP BY w.scenario, w.source ORDER BY w.scenario, w.source"}]
+    },
+    {
+      "id": 8, "type": "table", "title": "Failures · last 24 hours (including recovered retries)",
+      "description": "Actual recorded failures and weather API messages. When healthy, a nonempty No failures sentinel replaces an empty panel.",
+      "gridPos": {"x": 0, "y": 19, "w": 24, "h": 8},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "WITH failures AS (SELECT p.job, p.started_at, p.finished_at, p.rows, p.message FROM pipeline_runs p WHERE p.status = 'failure' AND p.started_at >= now() - interval '24 hours' ORDER BY p.started_at DESC LIMIT 30) SELECT f.job AS \"Job\", to_char(f.started_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI:SS') || ' IST' AS \"Started\", coalesce(round(extract(epoch FROM f.finished_at - f.started_at)::numeric, 2)::text, 'Unfinished') AS \"Duration (seconds)\", coalesce(f.rows, 0)::text AS \"Rows\", coalesce(nullif(f.message, ''), 'No error message recorded') AS \"Error / message\" FROM failures f UNION ALL SELECT 'No failures in the last 24 hours', 'Healthy', '0', '0', 'All retained runs in this interval are non-failure; check latest status and age above.' WHERE NOT EXISTS (SELECT 1 FROM failures)"}]
+    },
+    {
+      "id": 9, "type": "table", "title": "Summary completeness · 13 departure hours per route",
+      "description": "Counts are per stored scenario/date. Expected rows = actual route count × 13; live must cover today's Chennai date. Map-point counts reveal a missing point-shade computation.",
+      "gridPos": {"x": 0, "y": 27, "w": 24, "h": 6},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"decimals": 0}, "overrides": []},
+      "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT s.scenario AS \"Scenario\", to_char(s.date, 'YYYY-MM-DD') AS \"Model date\", count(DISTINCT s.route_id) AS \"Routes\", count(DISTINCT s.trip_id) AS \"Trips\", count(*) AS \"Summary rows\", (SELECT count(*) * 13 FROM routes r) AS \"Expected summary rows\", min(s.hour_local) AS \"First hour\", max(s.hour_local) AS \"Last hour\", (SELECT count(*) FROM point_shade ps WHERE ps.scenario = s.scenario AND ps.date = s.date) AS \"Map sample-hour rows\", (SELECT count(*) * 13 FROM route_points rp) AS \"Expected map rows\", CASE WHEN s.scenario = 'live' AND s.date <> (now() AT TIME ZONE 'Asia/Kolkata')::date THEN 'Old live date' WHEN count(*) <> (SELECT count(*) * 13 FROM routes r) THEN 'Incomplete summaries' WHEN (SELECT count(*) FROM point_shade ps WHERE ps.scenario = s.scenario AND ps.date = s.date) <> (SELECT count(*) * 13 FROM route_points rp) THEN 'Incomplete map samples' ELSE 'Complete' END AS \"Coverage status\" FROM route_hour_summary s GROUP BY s.scenario, s.date ORDER BY s.scenario, s.date DESC"}]
+    },
+    {
+      "id": 10, "type": "table", "title": "Retained data counts",
+      "gridPos": {"x": 0, "y": 33, "w": 12, "h": 7},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"},
+      "fieldConfig": {"defaults": {"decimals": 0}, "overrides": []},
+      "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}, "rawSql": "SELECT 'Trips' AS \"Dataset\", count(DISTINCT r.trip_id) AS \"Rows\" FROM routes r UNION ALL SELECT 'Route variants', count(*) FROM routes r UNION ALL SELECT 'Route sample points', count(*) FROM route_points rp UNION ALL SELECT 'Point-shade sample hours', count(*) FROM point_shade ps UNION ALL SELECT 'Weather hours', count(*) FROM weather_hourly w UNION ALL SELECT 'Route-hour summaries', count(*) FROM route_hour_summary s UNION ALL SELECT 'Source registry', count(*) FROM sources src UNION ALL SELECT 'Coverage metrics', count(*) FROM coverage c UNION ALL SELECT 'Pipeline runs', count(*) FROM pipeline_runs p"}]
+    },
+    {
+      "id": 11, "type": "text", "title": "How to read pipeline health",
+      "gridPos": {"x": 12, "y": 33, "w": 12, "h": 7},
+      "options": {"mode": "markdown", "content": "**Latest status is not the same as last success.** A failed refresh can leave useful but stale data. Inspect both job ages and the live weather fetch age before trusting a live view.\n\nWeather is refreshed **no more than hourly**. Static model/build jobs do not need hourly reruns. An unfinished historical run may have been superseded; only the latest run determines the header counts.\n\nSummer replay is **stored archive data**, not today's weather. Its observation date is intentionally old. Missing coverage or API failures are shown, never filled with invented weather. Dashboard SQL uses the **read-only shaderoute_reader** role and does not change pipeline state.\n\nShadeRoute is an exposure estimate, **not medical or heat-safety advice**. See the main dashboard for sources, licenses and model limitations."}
+    }
+  ]
+}
