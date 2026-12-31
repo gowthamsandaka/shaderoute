@@ -2,7 +2,7 @@
 
 - Project data/code live in `/home/sandakag/projects/shaderoute` in Ubuntu 22.04 WSL, never `/mnt/c`.
 - Docker Engine runs inside Ubuntu WSL (Snap Docker Engine 29.10.0, Docker Compose 5.7.2). Docker Desktop is not used. The Linux user belongs to the `docker` group.
-- WSL GitHub CLI was installed because `gh` was absent. It is not authenticated. Windows CLI identity is not copied into WSL; user requested `gowthamsandaka`. Authenticate in WSL before creating/pushing a personal repo.
+- Native WSL `gh` is unauthenticated. The existing `gh.exe` account was verified as `gowthamsandaka` through WSL interoperability. Linux Git used its standard credential helper to publish the personal repository; no authentication files/tokens were copied into WSL.
 - Grafana Cloud MCP tools were not exposed. The user's existing GCX OAuth context `personal` was verified as `https://gowthamb1711.grafana.net`, edition Cloud Free. The unrelated `prod` context was not used for project resources.
 - Personal-stack inventory was read before changes. The ShadeRoute folder (UID `shaderoute`) and three dashboard definitions (`shaderoute-main`, `shaderoute-health`, `shaderoute-public`) were created and read back without changing pre-existing resources. They are not data-verified Cloud dashboards yet.
 - The personal stack enables PDC and public-dashboard feature flags and grants dashboard-sharing/resource permissions, but PDC's plugin proxy returned HTTP 403 `plugin proxy route access denied`. This workflow stopped; normal permission correction/reauthentication is required. No alternate client, account, cookies or credential transfer was used to bypass the denial.
@@ -18,3 +18,7 @@
 - Compose uses project-scoped networks, so a separate clean-room project cannot collide with the main stack's DNS names.
 - Windows localhost:3000 reached an unrelated Grafana 13.4.1 listener (PID 2012), while the WSL project served Grafana 13.0.2. The observed login page was not the project server. Local development now uses port 3300; no unrelated process was stopped or changed.
 - Local PostgreSQL provisioning sets `jsonData.database` as well as the legacy database property. Frontend Grafana queries need this; backend queries with a manually injected database were not sufficient UI validation.
+- The three final Cloud definitions have canonical repository parity. Only server-managed identity/version and equivalent omitted defaults are normalized; SQL, colors, renderer selections, legends and layout must match.
+- Final local validation passed 22 worker tests, 4 Chromium desktop/phone tests, 104 variable combinations, 1,583 SQL queries and 53 frontend query results. Cached replay was also tested on an internal Docker network without Internet egress.
+- A fresh public GitHub clone with empty isolated volumes produced 8 routes and 208 summaries and passed the same validation. Only its isolated Docker resources were removed; the main stack was preserved.
+- GitHub Actions passed 19 worker unit tests; its 3 database integration skips are intentional and covered by the 22-test local/clean-room runs.

@@ -82,6 +82,11 @@ which caused the observed login screen. This project's WSL Grafana is separate;
 
 Edit `config/routes.yaml` to replace public landmark coordinates and labels.
 Changing the configuration invalidates the model cache on the next worker start.
+Keep the existing `trip_id` values when replacing `name`, `from_label`,
+`from_lat`, `from_lon`, `to_label`, `to_lat` and `to_lon`, then run
+`docker compose restart worker`. Also update landmark titles in the fixed
+public dashboard JSON. Adding/removing trips requires corresponding public
+panels; the interactive main dashboard reads trip names from the database.
 These verified defaults each have genuinely different shortest/shade variants:
 
 | Trip | Shortest length | Shade length | Extra walking |
@@ -180,6 +185,13 @@ database and cached raster, but no weather API or source-data download.
 Intentional validation failures appear in pipeline history with explicit test job names.
 GitHub Actions runs worker unit tests; the three ingested-database integration
 cases are intentionally skipped there and exercised by the full local command above.
+The published-source CI run passed **19 tests with those 3 intentional skips**.
+A fresh GitHub clone booted with independent generated secrets, empty volumes
+and separate ports/network, then produced **8 routes and 208 summaries**.
+The same 22 worker tests, 4 browser tests and full dashboard validator all passed.
+Only the isolated acceptance containers/volumes/network were removed afterwards;
+the main stack remains running. This verifies local clean-room restoration,
+not the still-blocked Cloud datasource/public link.
 
 Browser validation is under `tests/browser`:
 

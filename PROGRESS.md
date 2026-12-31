@@ -8,7 +8,7 @@
 - [x] Main, health and fixed public-replay dashboard definitions deployed to the personal ShadeRoute folder and read back.
 - [x] Final Cloud updates verified with canonical source parity: 16 main, 11 health and 14 fixed replay panels. No Cloud data validation is claimed.
 - [ ] Cloud datasource and public share link: blocked by explicit HTTP 403 from the PDC plugin proxy; normal permission remediation required, no bypass.
-- [x] Existing GitHub CLI account `gowthamsandaka` verified through WSL interoperability; personal public repository created and read back. Linux Git push is pending.
+- [x] Existing GitHub CLI account `gowthamsandaka` verified through WSL interoperability; personal public repository published with Linux Git and exact remote commit readback.
 
 ## Implementation
 - [x] Initial repository, Compose services, PostGIS schema, Grafana provisioning, and data/config contracts.
@@ -23,6 +23,7 @@
 - [x] First-run secret generation, optional restricted PDC service, native Git initialization, architecture/hosting/submission documentation and CI worker tests.
 - [x] Four Chromium browser tests passed, including all lazy dashboard panels, rendered route map and anonymous write denial; desktop/mobile/map screenshots saved.
 - [x] Final mobile heroes have readable spaced/rotated hour labels, and maps display OSM credit. Cached replay completed on an internal no-egress Docker network with 104 retained summaries.
-- [ ] Final fresh-clone test of the updated project.
-- [ ] GitHub source publication using Linux Git and the verified gowthamsandaka CLI credential helper.
-- [x] Earlier clean-room Compose run completed with 8 routes and 208 route-hour summaries; its temporary resources were removed. Final updated-source validation remains separate.
+- [x] Final fresh GitHub clone with independent secrets and empty isolated volumes produced 8 routes and 208 summaries. Full dashboard validation, 4 desktop/phone browser tests and 22 integration-enabled worker tests passed.
+- [x] GitHub source publication using Linux Git and the verified gowthamsandaka CLI credential helper; Actions passed 19 unit tests with 3 intentional integration skips.
+- [x] Only isolated clean-room containers/volumes/network were removed. Main Grafana, PostGIS and worker remain running.
+- [ ] Full Cloud/public-link acceptance and award submission: still blocked/pending, never reported as complete.
