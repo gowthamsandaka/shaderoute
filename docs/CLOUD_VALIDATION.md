@@ -185,6 +185,21 @@ Ten hosting guard tests and workflow YAML/shell syntax passed with exit code 0.
 Browser screenshots/results were isolated in a transient container; no local
 application service was started and no existing measurement PNG was overwritten.
 
+Fresh hosted verification on follow-up commit `abd147c` also passed:
+
+| Check | Result | Evidence |
+|---|---|---|
+| Anonymous six-hour health workflow | PASS in 59s; desktop/mobile browser test 21.0s; all four critical panels returned the row counts above | [53158075958](https://github.com/gowthamsandaka/shaderoute/actions/runs/53158075958) |
+| Monthly keep-alive, with required-panel guards | PASS; successful health recorded at 15:22:32 UTC / 20:52:32 IST | [53158080431](https://github.com/gowthamsandaka/shaderoute/actions/runs/53158080431) |
+| Worker and ten hosting regressions | PASS | [53158075882](https://github.com/gowthamsandaka/shaderoute/actions/runs/53158075882) |
+
+The monthly job produced `e2eaa631e48db812eb963e4a639ff2027b26b83d`;
+local main fast-forwarded to it before saving these results. Both workflows were
+manually dispatched, not observed timed firings. All local application services
+were confirmed stopped. The hosted browser query activity also fits within the
+one-minute assumption; the five-minute suspension tail remains in every isolated
+run's CU budget. These verification runs are extra, not the recurring schedule.
+
 ## Original Neon migration acceptance (historical)
 
 Verified 1 January 2027 UTC, using only the personal stack
