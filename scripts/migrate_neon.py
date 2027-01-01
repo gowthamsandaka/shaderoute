@@ -136,9 +136,7 @@ def main():
     settings = save_role_passwords()
     details = connection_details(settings.get("NEON_DATABASE_URL", ""))
     with connect() as source, psycopg.connect(**details) as target:
-        if not target.execute(
-            "SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()",
-        ).fetchone()[0]:
+        if not target.pgconn.ssl_in_use:
             raise ValueError("Neon migration connection is not encrypted")
         if target.execute("SELECT current_database()").fetchone()[0] != "shaderoute":
             raise ValueError("Unexpected target database")

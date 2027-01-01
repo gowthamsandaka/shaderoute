@@ -92,7 +92,8 @@ After privately loading the URL into ignored `.env`, the migration command is:
 
 ```bash
 docker compose run --rm --no-deps -T \
-  --volume "$PWD:/project" worker python /project/scripts/migrate_neon.py
+  --env PYTHONPATH=/app --volume "$PWD:/project" \
+  worker python /project/scripts/migrate_neon.py
 ```
 
 Neon's pricing documentation checked on 1 January 2027 lists permanent Free
