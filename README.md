@@ -165,6 +165,11 @@ flowchart LR
    The token must have `pdc-signing:write`. Do not paste it into chat.
 4. Run `docker compose up -d`. The included PDC service restricts destinations
    to `postgres:5432` and uses environment variables, not token-bearing CLI arguments.
+   Alternatively use the Docker setup names `PDC_TOKEN`, `PDC_CLUSTER` and
+   `PDC_HOSTED_GRAFANA_ID` in ignored `.env`, then start only the agent with
+   `docker compose --profile cloud up -d pdc-agent`. These map to the image's
+   `GCLOUD_*` variables; the older environment names remain compatible.
+   Do not start it until all setup values for the selected network are present.
 5. Create the PostgreSQL datasource in the personal stack with stable UID
    `shaderoute-postgres`, hostname `postgres:5432`, database `shaderoute`,
    user `shaderoute_reader` and its secret from `.env`. Select the authorized PDC network.
