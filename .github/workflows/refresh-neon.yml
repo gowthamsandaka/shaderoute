@@ -23,6 +23,7 @@ jobs:
       DB_USER: shaderoute_refresh
       DB_PASSWORD: ${{ secrets.NEON_DB_PASSWORD }}
       DB_SSLMODE: require
+      GRAFANA_PUBLIC_URL: https://gowthamb1711.grafana.net/public-dashboards/054a7ba9ad22437ca28d13b9cc27ce68
     steps:
       - uses: actions/checkout@v4
       - name: Require hosted connection secrets
@@ -53,3 +54,19 @@ jobs:
             --volume "$RUNNER_TEMP/model/data:/data" \
             --volume "$GITHUB_WORKSPACE/config:/app/config:ro" \
             shaderoute-worker python -m shaderoute.cli --refresh-only
+      - name: Verify public replay from GitHub without the laptop
+        run: |
+          cd tests/browser
+          npm ci
+          npm run build
+          version="$(node -p 'require("playwright/package.json").version')"
+          docker run --rm --shm-size=512m --user "$(id -u):$(id -g)" \
+            --env GRAFANA_PUBLIC_URL \
+            --volume "$GITHUB_WORKSPACE:/work" --workdir /work/tests/browser \
+            "mcr.microsoft.com/playwright:v${version}-noble" \
+            npm test -- --grep "Cloud public replay"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neon-public-replay
+          path: docs/screenshots/shaderoute-cloud-public-*.png
+          retention-days: 14
