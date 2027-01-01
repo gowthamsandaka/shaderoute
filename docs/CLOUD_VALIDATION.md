@@ -124,7 +124,25 @@ capacity. Heavy voting traffic must be budgeted; no upgrade is authorized.
 - All **1,583 Cloud panel queries**, **104 main selections**, canonical source
   parity and the signed-out desktop/mobile public test passed after hardening.
   All five local application containers remained stopped, volumes preserved.
-- Fresh hosted workflow/CI results will be recorded after dispatch.
+- Fresh GitHub-hosted executions on hardening commit
+  `eba4884074b91c1cb49031a36f789e620082523d` all succeeded:
+
+  | Workflow | Result | Evidence |
+  |---|---|---|
+  | Three-hour refresh and signed-out desktop/mobile public proof | PASS, 3m44s; primary refreshed with TLS; standby explicitly skipped | [53155167512](https://github.com/gowthamsandaka/shaderoute/actions/runs/53155167512) |
+  | Six-hour public datasource health | PASS; all 13 query panels populated and all 2,943 map rows present | [53155170935](https://github.com/gowthamsandaka/shaderoute/actions/runs/53155170935) |
+  | Monthly activity commit | PASS; recorded successful health at 14:57:51 UTC / 20:27:51 IST | [53155174260](https://github.com/gowthamsandaka/shaderoute/actions/runs/53155174260) |
+  | Worker and hosting-guard CI | PASS | [53155036250](https://github.com/gowthamsandaka/shaderoute/actions/runs/53155036250) |
+
+  The monthly job created commit
+  `ea24e37c91f04f7b32a7e9c606be5b7595278bd4`, changing only
+  [last health check](./last_healthcheck.md); the local branch fast-forwarded
+  to it before this evidence update. All three operational workflows were read
+  back as **active**. These runs were manually dispatched: automatic scheduled
+  firing has not yet been observed. The monthly activity commit mitigates the
+  60-day inactivity rule; GitHub scheduling and email delivery are not guaranteed.
+  The owner-created standby project/private file remains absent, so full standby
+  acceptance is explicitly incomplete.
 
 ## Original Neon migration acceptance (historical)
 

@@ -16,7 +16,12 @@
   Cloud queries/104 selections and signed-out desktop/mobile public test passed.
 - [ ] Standby needs owner-created personal Free project/private connection file.
   Full-copy mode, gated dual refresh and failover runbook prepared; no drill claimed.
-- [ ] Fresh hosted automation runs and final publication still to be recorded.
+- [x] Hardening commit eba4884 published. Fresh hosted refresh/public proof
+  53155167512, health 53155170935, monthly activity 53155174260 and worker/hosting
+  CI 53155036250 all passed. All three operational workflows read back active.
+- [x] Monthly bot commit ea24e37 records successful health at 14:57:51 UTC;
+  local main fast-forwarded before recording evidence. These are manual-run
+  proofs, not claims of observed scheduled executions or guaranteed email.
 
 The sections below preserve earlier implementation/migration evidence; their
 hourly refresh and running-container references describe earlier stages.
