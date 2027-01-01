@@ -125,9 +125,18 @@ def _initialized() -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description="ShadeRoute ingestion and shade-model worker")
     parser.add_argument("--once", action="store_true", help="initialize or refresh once, then exit")
+    parser.add_argument("--refresh-only", action="store_true",
+                        help="refresh an existing database with a matching model cache; never rebuild routes")
     parser.add_argument("--replay-only", action="store_true", help="recompute the cached summer replay without network access")
     parser.add_argument("--export-shadows", action="store_true", help="export replay shadow PNGs at 08:00, 12:00 and 16:00")
     args = parser.parse_args()
+    if args.refresh_only:
+        if args.once or args.replay_only or args.export_shadows:
+            parser.error("--refresh-only cannot be combined with other execution modes")
+        if not _initialized():
+            raise RuntimeError("Hosted refresh requires the migrated database and matching model cache")
+        refresh_live()
+        return
     if args.replay_only or args.export_shadows:
         if not _initialized():
             raise RuntimeError("Replay is not initialized; complete the first ingestion while online")

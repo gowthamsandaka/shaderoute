@@ -4,6 +4,10 @@ Verified 1 January 2027 UTC, using only the personal stack
 https://gowthamb1711.grafana.net and its service-account-authenticated HTTP API.
 Final datasource/share readback: 11:44 UTC (17:14 IST).
 
+This report verifies the active **PDC** connection. The user's later Neon
+migration request is in preparation and blocked on a locally saved connection
+URL; it has not replaced PDC or passed the laptop-stopped test.
+
 ## Result
 
 **Connection path A: PDC succeeded.** The running `pdc-agent` shares the Postgres

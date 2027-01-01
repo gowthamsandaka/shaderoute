@@ -33,7 +33,18 @@
 - [ ] Current fallback link validation: blocked by normal certificate-trust/DNS failures on regenerated quick-tunnel hostnames. Earlier replay/health/write-denial passes are not treated as final acceptance.
 - [x] User-supplied service account token transferred directly into ignored WSL `.env`; personal HTTPS API successfully read the ShadeRoute folder and existing datasource. No token displayed, `.env` untracked with permissions 600.
 - [x] User resolved the PDC connection; agent is running on the Postgres Compose network and the real datasource query path is healthy. Earlier network-unreachable diagnostics are historical, not current.
-- [x] Hosted Option B is not needed after PDC acceptance. No provider account, database or paid/trial resource created.
+- [x] Hosted Option B was unnecessary for the PDC acceptance run. The user later created a personal Neon project and requested a laptop-independent migration; see current hosting status below.
 - [x] Existing agent service renamed `pdc-agent`, with Docker-page `PDC_*` variable mapping and backwards-compatible `GCLOUD_*` values; same Postgres network and restricted SSH destination retained.
 - [x] The failed browser-token transfer was not bypassed. User supplied normal PDC setup; existing values were preserved and end-to-end Cloud/public query results verified.
 - [x] Public URL: https://gowthamb1711.grafana.net/public-dashboards/054a7ba9ad22437ca28d13b9cc27ce68. WSL, Docker, PostGIS, worker and PDC must remain online.
+
+## Current Neon migration request
+
+- [x] User-created personal project `shaderoute`, production branch confirmed; database `shaderoute` created and selected without a paid upgrade.
+- [ ] Owner connection transfer: browser CSP blocks loopback requests. Receiver removed; user must save the connection URL in a local file. No credentials transferred, no policy bypass.
+- [x] Prepared migration with eight-table snapshot/count/content-hash verification, preserved sequence, mandatory hosted TLS, restricted reader/refresh roles and no blind replay into a populated target.
+- [x] Migration tested on isolated real PostGIS; data/permissions/no-replay checks passed and isolated resources removed.
+- [x] Published credential-free immutable model release; fresh download/checksum and real local refresh succeeded without using the laptop's model volume.
+- [x] Worker TLS and refresh-only changes built and tested: 26 tests passed with real PostGIS integration.
+- [ ] Hourly workflow prepared, not active on default branch; requires migrated Neon data and personal GitHub secrets.
+- [ ] Existing Cloud datasource switch and public-link validation with laptop stack stopped: pending connection file, preserving the working PDC setup in the meantime.

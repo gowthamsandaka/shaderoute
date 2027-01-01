@@ -49,10 +49,59 @@ Cloud datasource was created. Its reader is `shaderoute_reader`, database
 `shaderoute`, host `postgres:5432`, SSL disabled inside the encrypted PDC tunnel.
 The service account token is not a PDC signing token.
 
-Hosted PostgreSQL **Option B is no longer required** because PDC works. No hosted
-provider account, database, paid resource or trial was created. A future hosted
-database would remove the laptop from the query path only after its ingestion
-and scheduling were separately implemented and verified.
+PDC remains the verified active connection. The user subsequently requested
+Neon hosting to remove the laptop dependency; that migration is not yet active.
+The personal Neon project `shaderoute` and `production` branch exist, and the
+`shaderoute` database was created. No paid resource or trial was enabled.
+
+### Laptop-independent Neon hosting: preparation status
+
+The Connect window's normal browser security policy blocked automatic transfer
+of its database URL to a local receiver. The receiver was stopped and removed;
+no browser policy, authentication or TLS check was bypassed. To continue, save
+the owner's connection URL locally in `neon-connection.env` as
+`NEON_DATABASE_URL=postgresql://...`, without putting it into chat or Git.
+It must target the personal project's `shaderoute` database, not `neondb`.
+
+Prepared components:
+
+- [Transactional migration](./scripts/migrate_neon.py): copies all eight project
+  tables from a repeatable-read snapshot, verifies counts and SHA-256 content,
+  preserves the pipeline sequence and refuses replay into an existing target.
+  It requires encrypted Neon connections and creates separate reader and
+  narrowly scoped refresh roles; the owner credential never goes to Grafana or CI.
+- [Hourly workflow](./.github/workflows/refresh-neon.yml): requests a run at minute
+  17 of each UTC hour, with concurrency control and a 20-minute timeout. It uses
+  `NEON_DB_HOST` and `NEON_DB_PASSWORD` GitHub secrets for `shaderoute_refresh`,
+  mandatory TLS and the worker's `--refresh-only` mode. It is not enabled on the
+  default branch while credentials/migration are pending.
+- [Verified model artifact](https://github.com/gowthamsandaka/shaderoute/releases/tag/hosted-model-v1):
+  eight public-data/model files, about 13 MB unpacked, with SHA-256 validation.
+  The workflow downloads this independently of the laptop. It never rebuilds
+  routes or deletes historical route/replay data; missing/mismatched model data
+  fails explicitly rather than reinitializing the database.
+
+Preparation passed **26 integration-enabled worker tests**, real isolated
+PostGIS migration/content/permission/replay checks, and a refresh using a fresh
+download of the public model artifact. This is not a successful Neon migration:
+Neon data loading, secret configuration, datasource switching and the test with
+the laptop stack stopped still require the saved connection file. The existing
+working PDC datasource and local services have been left unchanged.
+
+After privately loading the URL into ignored `.env`, the migration command is:
+
+```bash
+docker compose run --rm --no-deps -T \
+  --volume "$PWD:/project" worker python /project/scripts/migrate_neon.py
+```
+
+Neon's pricing documentation checked on 1 January 2027 lists permanent Free
+hosting, 1 GB/project storage and 100 CU-hours/project; the current local database
+is about 46 MB. Free compute automatically suspends after five idle minutes and
+cannot be kept always awake. GitHub schedules can be delayed and can be disabled
+after prolonged repository inactivity. This can provide laptop-independent
+on-demand access within quotas, **not a guaranteed 24/7 SLA or zero cold starts**.
+Monitor compute/storage use and refresh failures; no paid upgrade is authorized.
 
 ## Run in Ubuntu WSL
 

@@ -1,0 +1,55 @@
+name: Hourly Neon refresh
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shaderoute-neon-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DB_HOST: ${{ secrets.NEON_DB_HOST }}
+      DB_PORT: "5432"
+      DB_NAME: shaderoute
+      DB_USER: shaderoute_refresh
+      DB_PASSWORD: ${{ secrets.NEON_DB_PASSWORD }}
+      DB_SSLMODE: require
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require hosted connection secrets
+        run: |
+          test -n "$DB_HOST" && test -n "$DB_PASSWORD" || {
+            echo "::error::Configure NEON_DB_HOST and NEON_DB_PASSWORD before enabling hosted refresh."
+            exit 1
+          }
+      - name: Download the verified model, without rebuilding routes
+        run: |
+          mkdir -p "$RUNNER_TEMP/model"
+          curl --fail --location --retry 2 \
+            https://github.com/gowthamsandaka/shaderoute/releases/download/hosted-model-v1/shaderoute-model.tar.gz \
+            --output "$RUNNER_TEMP/model/shaderoute-model.tar.gz"
+          curl --fail --location --retry 2 \
+            https://github.com/gowthamsandaka/shaderoute/releases/download/hosted-model-v1/SHA256SUMS \
+            --output "$RUNNER_TEMP/model/SHA256SUMS"
+          cd "$RUNNER_TEMP/model"
+          sha256sum --check SHA256SUMS
+          mkdir data
+          tar --extract --gzip --file shaderoute-model.tar.gz --directory data --no-same-owner
+      - name: Build refresh worker
+        run: docker build --tag shaderoute-worker worker
+      - name: Refresh weather and live exposure with mandatory TLS
+        run: |
+          docker run --rm \
+            --env DB_HOST --env DB_PORT --env DB_NAME --env DB_USER --env DB_PASSWORD --env DB_SSLMODE \
+            --volume "$RUNNER_TEMP/model/data:/data" \
+            --volume "$GITHUB_WORKSPACE/config:/app/config:ro" \
+            shaderoute-worker python -m shaderoute.cli --refresh-only

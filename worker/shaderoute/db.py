@@ -15,6 +15,7 @@ def connect() -> psycopg.Connection:
         dbname=os.environ.get("DB_NAME", "shaderoute"),
         user=os.environ.get("DB_USER", "shaderoute_admin"),
         password=os.environ["DB_PASSWORD"],
+        sslmode=os.environ.get("DB_SSLMODE", "prefer"),
         connect_timeout=10,
     )
 
