@@ -15,10 +15,10 @@ The local computation and dashboards are separate from Grafana Cloud.
 The personal Cloud Free stack is verified as
 https://gowthamb1711.grafana.net and has a dedicated **ShadeRoute** folder.
 The main, health and fixed public-replay dashboards are connected to **Neon**.
-Datasource health is **OK: Database Connection OK**. All **1,583 Cloud panel
+Datasource health is **OK: Database Connection OK**. All **1,585 Cloud panel
 queries** passed, including all 104 main scenario/trip/hour selections, with the
 entire laptop application stack stopped. Saved dashboards match repository JSON.
-Hourly refresh and public browser monitoring run in GitHub Actions.
+Three-hour refresh and six-hour public browser monitoring run in GitHub Actions.
 **The laptop, WSL, local Docker, PostGIS and PDC are not required for Cloud use.**
 No paid feature was enabled.
 The personal repository is https://github.com/gowthamsandaka/shaderoute.
@@ -42,6 +42,9 @@ ran on GitHub's runner while all five ShadeRoute laptop services were stopped:
 [hosted refresh and public proof](https://github.com/gowthamsandaka/shaderoute/actions/runs/53141020450).
 See [panel-by-panel Cloud acceptance](./docs/CLOUD_VALIDATION.md) for the complete
 results, commands, runtime requirements and submission step.
+See [the public story report](./docs/PUBLIC_STORY.md) for current before/after
+screenshots, the computed 41.4% noon headline, practical best/worst departures
+and the building-height dataset decision.
 
 The user-supplied service account token is stored only in ignored `.env` as
 `GRAFANA_CLOUD_TOKEN`, with `GRAFANA_CLOUD_URL` restricted to the personal stack.
@@ -124,7 +127,7 @@ Charts/tables already aggregate the fixed replay; no visible rows were discarded
 
 - [Six-hour health workflow](./.github/workflows/public-health.yml) checks the
   real public page in fresh signed-out desktop/mobile browsers, without a
-  Grafana service token. All 13 query panels must return data and render; the
+  Grafana service token. All 12 query panels must return data and render; the
   main map, hero chart and both recommendation tables are explicitly required.
   Screenshots and failure results are uploaded for inspection.
 - [Monthly keep-alive](./.github/workflows/monthly-keepalive.yml) commits only a

@@ -180,7 +180,14 @@ def validate_shape(dashboard):
             require("$__" not in sql, f"{label}: time macros would exclude replay")
         if panel["type"] == "geomap":
             options = panel["options"]
-            require(options["basemap"]["type"] == "osm-standard", f"{label}: invalid OSM basemap")
+            require(options["basemap"]["type"] == ("carto" if uid == "shaderoute-public" else "osm-standard"),
+                    f"{label}: unexpected basemap")
+            if uid == "shaderoute-public":
+                require(options["basemap"]["config"] == {"theme": "light", "showLabels": False},
+                        f"{label}: public basemap must omit POI labels")
+                require(len(options["layers"]) == 4
+                        and {layer["filterData"]["options"] for layer in options["layers"]} == {"A", "B", "C", "D"},
+                        f"{label}: four independently identified walk layers required")
             require(options["controls"]["showAttribution"], f"{label}: hidden attribution")
             require(options["view"]["id"] == "fit", f"{label}: does not fit selected routes")
             layer = options["layers"][0]
@@ -209,14 +216,14 @@ def validate_shape(dashboard):
         if panel["type"] == "barchart":
             require(panel["options"]["xField"] == "Departure (IST)", f"{label}: no hour axis")
             require(45 <= abs(panel["options"].get("xTickLabelRotation", 0)) <= 90
-                    and panel["options"].get("xTickLabelSpacing", 0) >= 100
+                    and panel["options"].get("xTickLabelSpacing", 0) >= (20 if uid == "shaderoute-public" else 100)
                     and panel["options"].get("xTickLabelMaxLength", 0) >= 5,
                     f"{label}: hourly labels overlap or truncate on narrow mobile charts")
             require(all(target["format"] == "table" for target in panel["targets"]),
                     f"{label}: categorical replay hero must not use time-series frames")
             require(not panel["fieldConfig"]["defaults"].get("custom", {}).get("hideFrom", {}).get("viz"),
                     f"{label}: hero series are hidden")
-            for field in CHART_FIELDS:
+            for field in (CHART_FIELDS[:2] if uid == "shaderoute-public" else CHART_FIELDS):
                 require(field in panel["targets"][0]["rawSql"], f"{label}: missing {field}")
             for override in panel["fieldConfig"]["overrides"]:
                 require(not any(prop["id"] == "custom.hideFrom" and prop["value"].get("viz")
@@ -294,17 +301,27 @@ def validate_rows(panel, rows, context):
         require(all(v is not None for v in rows[0].values()), f"Null decision stat: {label}")
         validate_stat_renderer(panel, rows[0])
     if panel["type"] == "barchart":
-        require(all(set(row) == {"Departure (IST)", *CHART_FIELDS} for row in rows),
+        fields = CHART_FIELDS if CHART_FIELDS[2] in panel["targets"][0]["rawSql"] else CHART_FIELDS[:2]
+        require(all(set(row) == {"Departure (IST)", *fields} for row in rows),
                 f"Hero must use categorical hours, not archived timestamp fields: {label}")
         require(len(rows) == 13, f"Expected 13 departure hours: {label}")
         require([r["Departure (IST)"] for r in rows] == [f"{h:02d}:00" for h in range(6, 19)],
                 f"Missing/unsorted departure hours: {label}")
         for row in rows:
-            require(all(isinstance(row[f], (int, float)) for f in CHART_FIELDS),
+            require(all(isinstance(row[f], (int, float)) for f in fields),
                     f"Missing variant/metric: {label}")
-            require(row[CHART_FIELDS[2]] <= row[CHART_FIELDS[0]] + 0.01
-                    and row[CHART_FIELDS[3]] <= row[CHART_FIELDS[1]] + 0.01,
-                    f"Hot sun exceeds direct sun: {label}")
+            if len(fields) == 4:
+                require(row[CHART_FIELDS[2]] <= row[CHART_FIELDS[0]] + 0.01
+                        and row[CHART_FIELDS[3]] <= row[CHART_FIELDS[1]] + 0.01,
+                        f"Hot sun exceeds direct sun: {label}")
+    if "Best (IST)" in rows[0]:
+        require(len(rows) == 4, f"Expected four practical walking decisions: {label}")
+        for row in rows:
+            require(all(8 <= int(row[field].split(":")[0]) <= 17
+                        for field in ("Best (IST)", "Avoid (IST)")),
+                    f"Practical recommendation includes twilight hours: {label}")
+            require(row["Best sun min"] <= row["Avoid sun min"],
+                    f"Best exposure exceeds worst exposure: {label}")
     if panel["type"] == "geomap":
         require({r["variant"] for r in rows} == {"fastest", "shade"},
                 f"Map does not contain both variants: {label}")
@@ -415,6 +432,37 @@ def verify_readback(dashboards, base_url, database):
           " (no target database injected)")
 
 
+def public_query_regressions(dashboard, execute):
+    panels = {panel["id"]: panel for panel in dashboard["panels"]}
+    for shade_sun, decision in (("9.0001", "No detour needed"), ("9", "Shade-preferring")):
+        fixture = (
+            "SELECT r.route_id, r.trip_id, r.variant, 'summer_replay'::text AS scenario, "
+            "DATE '2026-05-21' AS date, 12 AS hour_local, r.walking_minutes, "
+            f"CASE WHEN r.variant = 'fastest' THEN 10 ELSE {shade_sun} END AS sun_minutes FROM routes r"
+        )
+        sql = panels[3]["targets"][0]["rawSql"].replace(
+            "WITH noon AS", f"WITH fixture AS ({fixture}), noon AS"
+        ).replace("FROM route_hour_summary s", "FROM fixture s")
+        rows = execute(sql)
+        require(len(rows) == 4 and all(row["Decision"] == decision for row in rows),
+                "Noon threshold must use unrounded saving: <1 minute means no detour")
+    fixture = (
+        "SELECT r.route_id, r.trip_id, r.variant, 'summer_replay'::text AS scenario, "
+        "DATE '2026-05-21' AS date, h AS hour_local, r.walking_minutes, "
+        "CASE WHEN h IN (6,18) THEN 0 WHEN h = 8 THEN 10 ELSE 20 END AS sun_minutes, "
+        "CASE WHEN h IN (6,18) THEN 0 WHEN h = 8 THEN 10 ELSE 20 END AS heat_sun_minutes, "
+        "40 AS apparent_temperature FROM routes r CROSS JOIN (VALUES (6),(8),(17),(18)) AS hours(h)"
+    )
+    sql = panels[2]["targets"][0]["rawSql"].replace(
+        "WITH hourly AS", f"WITH fixture AS ({fixture}), hourly AS"
+    ).replace("FROM route_hour_summary s", "FROM fixture s")
+    rows = execute(sql)
+    require(len(rows) == 4 and all(row["Best (IST)"] == "08:00" and row["Avoid (IST)"] == "17:00"
+                                  for row in rows),
+            "Practical best/worst must exclude lower-exposure 06:00 and 18:00")
+    print("PASS three read-only SQL fixtures: sub-minute/one-minute detour and practical best/worst")
+
+
 def verify_cloud_api(dashboards):
     settings = dict(
         line.split("=", 1) for line in (ROOT / ".env").read_text().splitlines()
@@ -491,6 +539,10 @@ def verify_cloud_api(dashboards):
               " source parity and every query populated"
               + (" for all 104 selections" if dashboard["uid"] == "shaderoute-main" else ""))
     print(f"PASS personal Cloud API: four trip options, 104 selections, {count} panel queries")
+    public = next(d for d in dashboards if d["uid"] == "shaderoute-public")
+    public_query_regressions(public, lambda sql: query([target(sql, "regression")])["regression"])
+    hot = query([target("SELECT count(*) FILTER (WHERE abs(heat_sun_minutes - sun_minutes) > 0.00001) AS differences FROM route_hour_summary WHERE scenario = 'summer_replay' AND date = DATE '2026-05-21'", "hot")])["hot"]
+    require(hot[0]["differences"] == 0, "Public charts omit hot-sun series but stored values differ")
 
 
 def main():

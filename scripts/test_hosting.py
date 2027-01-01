@@ -5,16 +5,42 @@ import json
 import os
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError, URLError
 
 from check_public import BODY, PUBLIC_PATH, check, request, result_rows
 from failover_neon import BASE, UnknownWriteError, api, change
 from migrate_neon import NEON_HOSTS, standby_details
-from validate_dashboards import validate_shape
+from validate_dashboards import public_query_regressions, validate_rows, validate_shape
 
 
 class HostingTests(unittest.TestCase):
+    def test_public_practical_decisions_reject_twilight_and_reversed_exposure(self):
+        path = Path(__file__).resolve().parents[1] / "grafana/dashboards/shaderoute-public.json"
+        panel = next(p for p in json.loads(path.read_text())["panels"] if p["id"] == 2)
+        valid = {"Best (IST)": "08:00", "Avoid (IST)": "17:00",
+                 "Best sun min": 2.0, "Avoid sun min": 8.0}
+        validate_rows(panel, [valid] * 4, "public")
+        for change in ({"Best (IST)": "06:00"}, {"Avoid (IST)": "18:00"},
+                       {"Best sun min": 9.0}):
+            with self.subTest(change=change), self.assertRaises(AssertionError):
+                validate_rows(panel, [{**valid, **change}] * 4, "public")
+
+    def test_public_sql_oracles_reject_rounded_subminute_detour(self):
+        path = Path(__file__).resolve().parents[1] / "grafana/dashboards/shaderoute-public.json"
+        dashboard = json.loads(path.read_text())
+        results = [
+            [{"Decision": "No detour needed"}] * 4,
+            [{"Decision": "Shade-preferring"}] * 4,
+            [{"Best (IST)": "08:00", "Avoid (IST)": "17:00"}] * 4,
+        ]
+        with patch("builtins.print"):
+            execute = Mock(side_effect=results)
+            public_query_regressions(dashboard, execute)
+            self.assertEqual(execute.call_count, 3)
+        with self.assertRaisesRegex(AssertionError, "unrounded"):
+            public_query_regressions(dashboard, lambda sql: [{"Decision": "Shade-preferring"}] * 4)
+
     def test_public_critical_panels_cannot_be_replaced_by_other_populated_panels(self):
         path = Path(__file__).resolve().parents[1] / "grafana/dashboards/shaderoute-public.json"
         for panel_id in (20, 11, 2, 3):

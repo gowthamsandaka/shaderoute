@@ -30,7 +30,27 @@ async function checkPanels(page, uid, mobile = false) {
     { timeout: 10000, message: `Panel must render data: ${heading}` }).toBeTruthy();
     await expect(region.getByText('No data', { exact: true })).toHaveCount(0);
     const prefix = `${screenshots}/${uid}-${mobile ? 'mobile-' : ''}`;
-    if (heading.includes('map') || heading.includes('blue shade')) {
+    if (uid === 'shaderoute-cloud-public') {
+      if (heading.startsWith('If I must leave')) {
+        await expect(region.getByText('No detour needed', { exact: true })).toBeVisible();
+      } else if (heading.startsWith('When should I leave?')) {
+        await expect(region.getByText('17:00', { exact: true }).first()).toBeVisible();
+      } else if (heading.startsWith('Coverage')) {
+        await expect(region.getByText('Buildings using estimated height', { exact: true })).toBeVisible();
+      }
+      const tables = ['If I must leave', 'When should I leave?', 'Every route', 'Replay sources', 'Coverage'];
+      const index = tables.findIndex(title => heading.startsWith(title));
+      if (index >= 0) {
+        await expect(region.locator('td,[role="cell"],[role="gridcell"]')).not.toHaveCount(0);
+        await region.screenshot({ path: `${prefix}table-${index}.png` });
+      }
+      if (heading.startsWith('Shade routes cut')) {
+        await region.screenshot({ path: `${prefix}headline.png` });
+      } else if (heading === 'Your walk, less sun') {
+        await region.screenshot({ path: `${prefix}question.png` });
+      }
+    }
+    if (await region.locator('.ol-viewport').count() > 0) {
       await expect(region.locator('.ol-viewport')).toBeVisible();
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await region.screenshot({ path: `${prefix}map.png` });
@@ -124,6 +144,7 @@ test('Cloud public replay displays every panel without an authenticated session'
   }
   const queries = [];
   const payloads = [];
+  const basemapTiles = [];
   let device = 'desktop';
   const network = await page.context().newCDPSession(page);
   const requests = new Map();
@@ -137,6 +158,10 @@ test('Cloud public replay displays every panel without an authenticated session'
   }));
   network.on('Network.loadingFailed', event => aborted.push(event.errorText));
   page.on('response', response => {
+    const resource = new URL(response.url());
+    if (resource.hostname.endsWith('cartocdn.com') && /\/\d+\/\d+\/\d+\.(png|mvt|pbf)$/.test(resource.pathname)) {
+      basemapTiles.push(response.status());
+    }
     if (/\/api\/public\/dashboards\/.*\/query$/.test(new URL(response.url()).pathname)) {
       const load = device;
       queries.push((async () => {
@@ -172,6 +197,32 @@ test('Cloud public replay displays every panel without an authenticated session'
       await page.reload({ waitUntil: 'networkidle' });
     }
     await loadAllPanels(page, 14);
+    const questionPanel = page.getByRole('region').filter({
+      has: page.getByRole('heading', { name: 'Your walk, less sun', exact: true }),
+    });
+    await questionPanel.scrollIntoViewIfNeeded();
+    const questionBody = await questionPanel.locator('iframe').count()
+      ? questionPanel.locator('iframe').contentFrame() : questionPanel;
+    const question = questionBody.getByText(
+      'Which street keeps you out of the sun — and when should you leave?', { exact: true });
+    await expect(question).toBeVisible();
+    const position = async id => page.getByRole('region').filter({
+      has: page.getByRole('heading', { name: dashboard.panels.find(panel => panel.id === id).title, exact: true }),
+    }).boundingBox();
+    const order = await Promise.all([1, 5, 20, 4, 3, 2, 11, 12, 13, 14, 21, 24, 22, 23].map(position));
+    expect(order.every((box, index) => box && (index === 0 || box.y > order[index - 1].y))).toBeTruthy();
+    if (!mobile) {
+      for (const id of [2, 3, 21, 22, 23]) {
+        const panel = dashboard.panels.find(panel => panel.id === id);
+        const region = page.getByRole('region').filter({
+          has: page.getByRole('heading', { name: panel.title, exact: true }),
+        });
+        const overflow = await region.evaluate(element => [...element.querySelectorAll('*')]
+          .filter(child => ['auto', 'scroll'].includes(getComputedStyle(child).overflowX))
+          .map(child => child.scrollWidth - child.clientWidth));
+        expect(overflow.every(width => width <= 1)).toBeTruthy();
+      }
+    }
     await checkPanels(page, 'shaderoute-cloud-public', mobile);
     await page.screenshot({
       path: `${screenshots}/shaderoute-cloud-public-${mobile ? 'mobile' : 'desktop'}.png`,
@@ -179,7 +230,9 @@ test('Cloud public replay displays every panel without an authenticated session'
     });
     await Promise.all(queries);
   }
-  expect(queries.length).toBeGreaterThanOrEqual(26);
+  expect(queries.length).toBeGreaterThanOrEqual(24);
+  expect(basemapTiles.length).toBeGreaterThan(0);
+  expect(basemapTiles.every(status => status === 200)).toBeTruthy();
   await Promise.all(queries);
   for (const device of ['desktop', 'mobile']) {
     const critical = requiredPanels.map(([id, name]) => {

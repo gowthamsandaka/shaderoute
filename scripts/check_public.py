@@ -66,9 +66,9 @@ def check():
             raise ValueError("Public map must retain all 2943 pinned model samples")
         print(f"PASS public panel {panel['id']}: {rows} rows")
         checked += 1
-    if checked != 13:
-        raise ValueError("Expected 13 populated query panels")
-    print("PASS public datasource: 13/13 populated query panels; auto-refresh OFF")
+    if checked != 12:
+        raise ValueError("Expected 12 populated query panels")
+    print("PASS public datasource: 12/12 populated query panels; auto-refresh OFF")
 
 
 if __name__ == "__main__":

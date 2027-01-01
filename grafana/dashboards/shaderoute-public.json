@@ -27,62 +27,62 @@
   "graphTooltip": 1,
   "panels": [
     {
-      "id": 1, "type": "stat", "title": "Replay date",
-      "description": "Fixed stored archive date, not today's forecast. Weather selected from a hot, mostly clear May day. No time-range macro can exclude this archive.",
-      "gridPos": {"x": 0, "y": 0, "w": 8, "h": 4},
+      "id": 1, "type": "stat", "title": "Chennai · Summer replay",
+      "description": "The story header reads the replay date and noon apparent temperature from stored archive data. A query-backed text stat is used because the built-in text panel cannot query data on a variable-free public dashboard.",
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 3},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#5794F2"}}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "/.*/", "values": false}},
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT DISTINCT to_char(s.date, 'DD Mon YYYY') AS \"Replay day\" FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21'"}]
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT 'Chennai, ' || to_char(s.date, 'FMDD Mon YYYY') || ' · feels like ' || round(max(s.apparent_temperature)::numeric, 1)::text || ' °C' AS \"Story\" FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.hour_local = 12 GROUP BY s.date"}]
     },
     {
-      "id": 4, "type": "stat", "title": "Noon feels like",
-      "description": "Actual archived apparent temperature at 12:00 IST. This is a weather estimate, not a medical or safety recommendation.",
-      "gridPos": {"x": 8, "y": 0, "w": 8, "h": 4},
+      "id": 4, "type": "stat", "title": "Shade routes cut direct sun by up to…",
+      "description": "Largest noon reduction in direct-sun MINUTES versus the fastest route, not a change in shade fraction. The best walk is named. Modelled exposure, not measured street temperature.",
+      "gridPos": {"x": 0, "y": 27, "w": 24, "h": 5},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
-      "fieldConfig": {"defaults": {"unit": "celsius", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "#F2495C"}}, "overrides": []},
-      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT max(s.apparent_temperature) AS \"Noon feels like\" FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.hour_local = 12"}]
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#5794F2"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "/.*/", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "WITH pairs AS (SELECT min(r.name) AS walk, max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest') AS fastest, max(s.sun_minutes) FILTER (WHERE s.variant = 'shade') AS shade FROM route_hour_summary s JOIN routes r USING (route_id) WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.hour_local = 12 GROUP BY s.trip_id), savings AS (SELECT *, CASE WHEN fastest > 0 THEN 100 * (fastest - shade) / fastest ELSE 0 END AS pct FROM pairs) SELECT CASE WHEN pct > 0 THEN round(pct::numeric, 1)::text || '% at noon · ' || replace(walk, ' to ', ' → ') ELSE 'No shade route reduces direct sun at noon' END AS \"Headline\" FROM savings ORDER BY pct DESC, walk LIMIT 1"}]
     },
     {
-      "id": 5, "type": "stat", "title": "Noon cloud",
-      "description": "Clouds reduce direct sunlight but are shown separately; they do not silently change the geometric shadow map.",
-      "gridPos": {"x": 16, "y": 0, "w": 8, "h": 4},
-      "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
-      "fieldConfig": {"defaults": {"unit": "percent", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "#8F9BA8"}}, "overrides": []},
-      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT max(s.cloud_cover) AS \"Noon cloud cover\" FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.hour_local = 12"}]
+      "id": 5, "type": "text", "title": "Your walk, less sun",
+      "gridPos": {"x": 0, "y": 3, "w": 24, "h": 6},
+      "options": {"mode": "markdown", "content": "**Which street keeps you out of the sun — and when should you leave?**\n\n**Blue = shade · Orange = direct sun.**\n\n● Park → Natesan · ▲ Park → Valluvar · ■ Metro → Natesan · ★ Metro → Valluvar. Hover for walk/route; swipe tables on phones."}
     },
     {
       "id": 2, "type": "table", "title": "When should I leave? · best sampled hour for every walk",
-      "description": "Least direct-sun minutes among all 06–18 departures and both variants for each trip. Ties prefer less hot sun, then earlier departure and shorter walk. Low sun (<3°) is labelled. These are exposure estimates, not safety advice.",
-      "gridPos": {"x": 0, "y": 4, "w": 24, "h": 7},
+      "description": "Best departure is the least direct sun within practical 08–17 IST walking hours. Avoid is the hour with the most sun even on its least-sun route. Ties prefer less/more hot sun and feels-like temperature, then earlier departure and shorter route. Charts retain 06–18. This is exposure modelling, not safety advice.",
+      "gridPos": {"x": 0, "y": 41, "w": 24, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
-      "fieldConfig": {"defaults": {"decimals": 1, "custom": {"cellOptions": {"type": "auto"}}}, "overrides": [
+      "fieldConfig": {"defaults": {"decimals": 1, "custom": {"width": 145, "wrapText": true, "cellOptions": {"type": "auto"}}}, "overrides": [
+        {"matcher": {"id": "byName", "options": "Walk"}, "properties": [{"id": "custom.width", "value": 280}]},
         {"matcher": {"id": "byRegexp", "options": ".*minutes.*"}, "properties": [{"id": "unit", "value": "m"}]},
         {"matcher": {"id": "byName", "options": "Feels like (°C)"}, "properties": [{"id": "unit", "value": "celsius"}]},
         {"matcher": {"id": "byName", "options": "Cloud %"}, "properties": [{"id": "unit", "value": "percent"}]}
       ]},
       "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "WITH ranked AS (SELECT s.*, row_number() OVER (PARTITION BY s.trip_id ORDER BY s.sun_minutes, s.heat_sun_minutes, s.hour_local, s.walking_minutes, s.variant) AS choice FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21') SELECT r.name AS \"Walk\", lpad(s.hour_local::text, 2, '0') || ':00 IST' AS \"Best departure\", CASE s.variant WHEN 'shade' THEN 'Shade-preferring' ELSE 'Fastest' END AS \"Take this route\", round(s.sun_minutes::numeric, 1) AS \"Sun minutes\", round(s.heat_sun_minutes::numeric, 1) AS \"Hot-sun minutes\", round(s.walking_minutes::numeric, 1) AS \"Walk minutes\", round(s.apparent_temperature::numeric, 1) AS \"Feels like (°C)\", round(s.cloud_cover::numeric) AS \"Cloud %\", CASE WHEN s.sun_elevation < 3 THEN 'Sun low / not up' ELSE 'Sun up' END AS \"Sun position\" FROM ranked s JOIN routes r ON r.route_id = s.route_id WHERE s.choice = 1 ORDER BY r.name"}]
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "WITH hourly AS (SELECT s.*, row_number() OVER (PARTITION BY s.trip_id, s.hour_local ORDER BY s.sun_minutes, s.heat_sun_minutes, s.walking_minutes, s.variant) AS route_choice FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.hour_local BETWEEN 8 AND 17), ranked AS (SELECT *, row_number() OVER (PARTITION BY trip_id ORDER BY sun_minutes, heat_sun_minutes, apparent_temperature, hour_local, walking_minutes, variant) AS best, row_number() OVER (PARTITION BY trip_id ORDER BY sun_minutes DESC, heat_sun_minutes DESC, apparent_temperature DESC, hour_local, walking_minutes, variant) AS worst FROM hourly WHERE route_choice = 1) SELECT r.name AS \"Walk\", lpad(b.hour_local::text, 2, '0') || ':00' AS \"Best (IST)\", lpad(w.hour_local::text, 2, '0') || ':00' AS \"Avoid (IST)\", CASE b.variant WHEN 'shade' THEN 'Shade route' ELSE 'Fastest' END AS \"Best route\", round(b.sun_minutes::numeric, 1) AS \"Best sun min\", round(w.sun_minutes::numeric, 1) AS \"Avoid sun min\" FROM ranked b JOIN ranked w ON w.trip_id = b.trip_id AND w.worst = 1 JOIN routes r ON r.route_id = b.route_id WHERE b.best = 1 ORDER BY r.name"}]
     },
     {
       "id": 3, "type": "table", "title": "If I must leave at noon · which route is worth the detour?",
-      "description": "One decision per trip at 12:00 IST. Positive sun saving means the shade-preferring route reduces direct-sun minutes; negative means it does not. Winner is chosen by sun minutes, not shade percentage alone.",
-      "gridPos": {"x": 0, "y": 11, "w": 24, "h": 8},
+      "description": "Noon decision uses unrounded direct-sun savings. Below one minute of saving, choose No detour needed. Distances are actual route lengths rounded to one decimal kilometre; extra walk is not hidden.",
+      "gridPos": {"x": 0, "y": 32, "w": 24, "h": 9},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
-      "fieldConfig": {"defaults": {"decimals": 1}, "overrides": [
+      "fieldConfig": {"defaults": {"decimals": 1, "custom": {"width": 145, "wrapText": true}}, "overrides": [
+        {"matcher": {"id": "byName", "options": "Walk"}, "properties": [{"id": "custom.width", "value": 220}]},
+        {"matcher": {"id": "byName", "options": "Decision"}, "properties": [{"id": "custom.width", "value": 160}]},
+        {"matcher": {"id": "byRegexp", "options": ".*km"}, "properties": [{"id": "unit", "value": "lengthkm"}, {"id": "custom.width", "value": 115}]},
         {"matcher": {"id": "byRegexp", "options": ".*minutes.*"}, "properties": [{"id": "unit", "value": "m"}]},
-        {"matcher": {"id": "byName", "options": "Fastest · sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF9830"}}, {"id": "custom.cellOptions", "value": {"type": "color-text"}}]},
-        {"matcher": {"id": "byName", "options": "Shade · sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#5794F2"}}, {"id": "custom.cellOptions", "value": {"type": "color-text"}}]}
+        {"matcher": {"id": "byName", "options": "Fastest sun min"}, "properties": [{"id": "custom.width", "value": 170}, {"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF9830"}}, {"id": "custom.cellOptions", "value": {"type": "color-text"}}]},
+        {"matcher": {"id": "byName", "options": "Shade sun min"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#5794F2"}}, {"id": "custom.cellOptions", "value": {"type": "color-text"}}]}
       ]},
       "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "WITH noon AS (SELECT s.*, row_number() OVER (PARTITION BY s.trip_id ORDER BY s.sun_minutes, s.heat_sun_minutes, s.walking_minutes, s.variant) AS choice FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.hour_local = 12) SELECT min(r.name) AS \"Walk\", max(CASE WHEN s.choice = 1 THEN CASE s.variant WHEN 'shade' THEN 'Shade-preferring' ELSE 'Fastest' END END) AS \"Noon winner\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 1) AS \"Fastest · sun minutes\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 1) AS \"Shade · sun minutes\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest') - max(s.sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 1) AS \"Shade sun-saving minutes\", round((max(s.walking_minutes) FILTER (WHERE s.variant = 'shade') - max(s.walking_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 1) AS \"Extra walk minutes\", round((max(s.heat_sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 1) AS \"Fastest hot-sun minutes\", round((max(s.heat_sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 1) AS \"Shade hot-sun minutes\" FROM noon s JOIN routes r ON r.route_id = s.route_id GROUP BY s.trip_id ORDER BY \"Walk\""}]
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "WITH noon AS (SELECT min(r.name) AS walk, max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest') AS fastest_sun, max(s.sun_minutes) FILTER (WHERE s.variant = 'shade') AS shade_sun, max(r.length_m) FILTER (WHERE s.variant = 'fastest') AS fastest_length, max(r.length_m) FILTER (WHERE s.variant = 'shade') AS shade_length, max(s.walking_minutes) FILTER (WHERE s.variant = 'shade') - max(s.walking_minutes) FILTER (WHERE s.variant = 'fastest') AS extra FROM route_hour_summary s JOIN routes r USING (route_id) WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.hour_local = 12 GROUP BY s.trip_id) SELECT walk AS \"Walk\", CASE WHEN fastest_sun - shade_sun < 1 THEN 'No detour needed' ELSE 'Shade-preferring' END AS \"Decision\", round((fastest_length / 1000)::numeric, 1) AS \"Fastest km\", round((shade_length / 1000)::numeric, 1) AS \"Shade km\", round(fastest_sun::numeric, 1) AS \"Fastest sun min\", round(shade_sun::numeric, 1) AS \"Shade sun min\", round((fastest_sun - shade_sun)::numeric, 1) AS \"Sun saved min\", round(extra::numeric, 1) AS \"Extra walk min\" FROM noon ORDER BY walk"}]
     },
     {
       "id": 11, "type": "barchart", "title": "Panagal Park → Natesan Park · when should I leave?",
-      "description": "Fixed 21 May 2026, all 13 hourly departures. Sun minutes AND heat_sun_minutes for both routes. Hot-sun minutes (red/cyan) are a subset, not extra minutes to add. See the best-hour summary above.",
-      "gridPos": {"x": 0, "y": 19, "w": 24, "h": 9},
+      "description": "06–18 IST, fastest versus shade-route direct-sun minutes. On this stored replay all hot-sun values equal sun minutes, so duplicate hot-sun series are omitted. Best/avoid recommendations use only 08–17.",
+      "gridPos": {"x": 0, "y": 49, "w": 24, "h": 10},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "min": 0, "color": {"mode": "palette-classic"}}, "overrides": [
         {"matcher": {"id": "byName", "options": "Fastest · sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF9830"}}]},
@@ -90,13 +90,13 @@
         {"matcher": {"id": "byName", "options": "Fastest · hot sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#F2495C"}}]},
         {"matcher": {"id": "byName", "options": "Shade · hot sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#8AB8FF"}}]}
       ]},
-      "options": {"orientation": "vertical", "xField": "Departure (IST)", "stacking": "none", "groupWidth": 0.8, "barWidth": 0.85, "showValue": "never", "xTickLabelRotation": -45, "xTickLabelSpacing": 100, "xTickLabelMaxLength": 5, "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT lpad(s.hour_local::text, 2, '0') || ':00' AS \"Departure (IST)\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · sun minutes\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · sun minutes\", round((max(s.heat_sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · hot sun minutes\", round((max(s.heat_sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · hot sun minutes\" FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.trip_id = 'panagal_to_natesan' GROUP BY s.hour_local ORDER BY s.hour_local"}]
+      "options": {"orientation": "vertical", "xField": "Departure (IST)", "stacking": "none", "groupWidth": 0.8, "barWidth": 0.85, "showValue": "never", "xTickLabelRotation": -90, "xTickLabelSpacing": 20, "xTickLabelMaxLength": 5, "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT lpad(s.hour_local::text, 2, '0') || ':00' AS \"Departure (IST)\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · sun minutes\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · sun minutes\" FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.trip_id = 'panagal_to_natesan' GROUP BY s.hour_local ORDER BY s.hour_local"}]
     },
     {
       "id": 12, "type": "barchart", "title": "Panagal Park → Valluvar Kottam · when should I leave?",
-      "description": "Fixed 21 May 2026. Direct-sun and hot-sun minutes for fastest and shade-preferring routes. Clouds do not change the geometric sun-minute calculation.",
-      "gridPos": {"x": 0, "y": 28, "w": 24, "h": 9},
+      "description": "All 06–18 departures, with two direct-sun series. Hot-sun values equal direct sun on this replay and are not duplicated. Clouds do not change geometric shade.",
+      "gridPos": {"x": 0, "y": 59, "w": 24, "h": 10},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "min": 0, "color": {"mode": "palette-classic"}}, "overrides": [
         {"matcher": {"id": "byName", "options": "Fastest · sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF9830"}}]},
@@ -104,13 +104,13 @@
         {"matcher": {"id": "byName", "options": "Fastest · hot sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#F2495C"}}]},
         {"matcher": {"id": "byName", "options": "Shade · hot sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#8AB8FF"}}]}
       ]},
-      "options": {"orientation": "vertical", "xField": "Departure (IST)", "stacking": "none", "groupWidth": 0.8, "barWidth": 0.85, "showValue": "never", "xTickLabelRotation": -45, "xTickLabelSpacing": 100, "xTickLabelMaxLength": 5, "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT lpad(s.hour_local::text, 2, '0') || ':00' AS \"Departure (IST)\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · sun minutes\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · sun minutes\", round((max(s.heat_sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · hot sun minutes\", round((max(s.heat_sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · hot sun minutes\" FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.trip_id = 'panagal_to_valluvar' GROUP BY s.hour_local ORDER BY s.hour_local"}]
+      "options": {"orientation": "vertical", "xField": "Departure (IST)", "stacking": "none", "groupWidth": 0.8, "barWidth": 0.85, "showValue": "never", "xTickLabelRotation": -90, "xTickLabelSpacing": 20, "xTickLabelMaxLength": 5, "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT lpad(s.hour_local::text, 2, '0') || ':00' AS \"Departure (IST)\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · sun minutes\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · sun minutes\" FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.trip_id = 'panagal_to_valluvar' GROUP BY s.hour_local ORDER BY s.hour_local"}]
     },
     {
       "id": 13, "type": "barchart", "title": "Teynampet Metro → Natesan Park · when should I leave?",
-      "description": "Fixed 21 May 2026. Compare direct sun and its hot-sun subset for every departure hour. Lowest shade-route sun can still require a longer walk.",
-      "gridPos": {"x": 0, "y": 37, "w": 24, "h": 9},
+      "description": "Fastest and shade-route sun minutes, 06–18. The hot-sun subset is identical on this date, so only two series are shown. A shade route can still mean a longer walk.",
+      "gridPos": {"x": 0, "y": 69, "w": 24, "h": 10},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "min": 0, "color": {"mode": "palette-classic"}}, "overrides": [
         {"matcher": {"id": "byName", "options": "Fastest · sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF9830"}}]},
@@ -118,13 +118,13 @@
         {"matcher": {"id": "byName", "options": "Fastest · hot sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#F2495C"}}]},
         {"matcher": {"id": "byName", "options": "Shade · hot sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#8AB8FF"}}]}
       ]},
-      "options": {"orientation": "vertical", "xField": "Departure (IST)", "stacking": "none", "groupWidth": 0.8, "barWidth": 0.85, "showValue": "never", "xTickLabelRotation": -45, "xTickLabelSpacing": 100, "xTickLabelMaxLength": 5, "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT lpad(s.hour_local::text, 2, '0') || ':00' AS \"Departure (IST)\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · sun minutes\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · sun minutes\", round((max(s.heat_sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · hot sun minutes\", round((max(s.heat_sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · hot sun minutes\" FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.trip_id = 'teynampet_to_natesan' GROUP BY s.hour_local ORDER BY s.hour_local"}]
+      "options": {"orientation": "vertical", "xField": "Departure (IST)", "stacking": "none", "groupWidth": 0.8, "barWidth": 0.85, "showValue": "never", "xTickLabelRotation": -90, "xTickLabelSpacing": 20, "xTickLabelMaxLength": 5, "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT lpad(s.hour_local::text, 2, '0') || ':00' AS \"Departure (IST)\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · sun minutes\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · sun minutes\" FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.trip_id = 'teynampet_to_natesan' GROUP BY s.hour_local ORDER BY s.hour_local"}]
     },
     {
       "id": 14, "type": "barchart", "title": "Teynampet Metro → Valluvar Kottam · when should I leave?",
-      "description": "Fixed 21 May 2026, 06–18 IST. Blue/orange show direct sun; cyan/red show the hot-sun subset at apparent temperature ≥32°C with sun up. No live-weather request required.",
-      "gridPos": {"x": 0, "y": 46, "w": 24, "h": 9},
+      "description": "Two hourly sun-minute series for 06–18 IST. Stored hot-sun values are identical on this date and are omitted, not added to exposure. Practical departure recommendations use 08–17.",
+      "gridPos": {"x": 0, "y": 79, "w": 24, "h": 10},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "min": 0, "color": {"mode": "palette-classic"}}, "overrides": [
         {"matcher": {"id": "byName", "options": "Fastest · sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF9830"}}]},
@@ -132,13 +132,13 @@
         {"matcher": {"id": "byName", "options": "Fastest · hot sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#F2495C"}}]},
         {"matcher": {"id": "byName", "options": "Shade · hot sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#8AB8FF"}}]}
       ]},
-      "options": {"orientation": "vertical", "xField": "Departure (IST)", "stacking": "none", "groupWidth": 0.8, "barWidth": 0.85, "showValue": "never", "xTickLabelRotation": -45, "xTickLabelSpacing": 100, "xTickLabelMaxLength": 5, "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT lpad(s.hour_local::text, 2, '0') || ':00' AS \"Departure (IST)\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · sun minutes\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · sun minutes\", round((max(s.heat_sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · hot sun minutes\", round((max(s.heat_sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · hot sun minutes\" FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.trip_id = 'teynampet_to_valluvar' GROUP BY s.hour_local ORDER BY s.hour_local"}]
+      "options": {"orientation": "vertical", "xField": "Departure (IST)", "stacking": "none", "groupWidth": 0.8, "barWidth": 0.85, "showValue": "never", "xTickLabelRotation": -90, "xTickLabelSpacing": 20, "xTickLabelMaxLength": 5, "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT lpad(s.hour_local::text, 2, '0') || ':00' AS \"Departure (IST)\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'fastest'))::numeric, 2) AS \"Fastest · sun minutes\", round((max(s.sun_minutes) FILTER (WHERE s.variant = 'shade'))::numeric, 2) AS \"Shade · sun minutes\" FROM route_hour_summary s WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.trip_id = 'teynampet_to_valluvar' GROUP BY s.hour_local ORDER BY s.hour_local"}]
     },
     {
-      "id": 20, "type": "geomap", "title": "All four walks at noon · blue shade / orange direct sun",
-      "description": "Both variants for every trip on 21 May 2026, 12:00 IST. Numeric shade field: 0 orange direct sun, 1 blue shade. Hover for trip and variant. Geometric shade is not a temperature measurement.",
-      "gridPos": {"x": 0, "y": 55, "w": 24, "h": 12},
+      "id": 20, "type": "geomap", "title": "Blue = shade · Orange = direct sun · four walks at noon",
+      "description": "One shape/layer per walk: circle Park–Natesan, triangle Park–Valluvar, square Metro–Natesan, star Metro–Valluvar. Both route variants remain; hover for the full walk name and variant. Geometric shade is not a temperature measurement.",
+      "gridPos": {"x": 0, "y": 9, "w": 24, "h": 18},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {
         "defaults": {"color": {"mode": "fixed", "fixedColor": "#FF9830"}, "custom": {"hideFrom": {"legend": false, "tooltip": false, "viz": false}}},
@@ -149,53 +149,76 @@
         ]}]
       },
       "options": {
-        "basemap": {"name": "OpenStreetMap", "type": "osm-standard", "config": {}},
+        "basemap": {"name": "CARTO · clean, no POI labels", "type": "carto", "config": {"theme": "light", "showLabels": false}},
         "controls": {"showZoom": true, "mouseWheelZoom": false, "showAttribution": true, "showScale": true, "showMeasure": false, "showDebug": false},
         "view": {"id": "fit", "allLayers": true, "padding": 20, "zoom": 16},
         "tooltip": {"mode": "details"},
         "layers": [{
-          "name": "0 sun / 1 shade · © OpenStreetMap contributors", "type": "markers", "tooltip": true,
+          "name": "© OpenStreetMap contributors · © CARTO", "type": "markers", "tooltip": true,
+          "filterData": {"id": "byRefId", "options": "A"},
           "location": {"mode": "coords", "latitude": "latitude", "longitude": "longitude"},
           "config": {"showLegend": true, "style": {"color": {"field": "shaded", "fixed": "#FF9830"}, "size": {"fixed": 5, "min": 3, "max": 8}, "opacity": 0.85, "symbol": {"mode": "fixed", "fixed": "img/icons/marker/circle.svg"}}}
+        }, {
+          "name": "▲ Park → Valluvar", "type": "markers", "tooltip": true,
+          "filterData": {"id": "byRefId", "options": "B"},
+          "location": {"mode": "coords", "latitude": "latitude", "longitude": "longitude"},
+          "config": {"showLegend": false, "style": {"color": {"field": "shaded", "fixed": "#FF9830"}, "size": {"fixed": 5, "min": 3, "max": 8}, "opacity": 0.85, "symbol": {"mode": "fixed", "fixed": "img/icons/marker/triangle.svg"}}}
+        }, {
+          "name": "■ Metro → Natesan", "type": "markers", "tooltip": true,
+          "filterData": {"id": "byRefId", "options": "C"},
+          "location": {"mode": "coords", "latitude": "latitude", "longitude": "longitude"},
+          "config": {"showLegend": false, "style": {"color": {"field": "shaded", "fixed": "#FF9830"}, "size": {"fixed": 5, "min": 3, "max": 8}, "opacity": 0.85, "symbol": {"mode": "fixed", "fixed": "img/icons/marker/square.svg"}}}
+        }, {
+          "name": "★ Metro → Valluvar", "type": "markers", "tooltip": true,
+          "filterData": {"id": "byRefId", "options": "D"},
+          "location": {"mode": "coords", "latitude": "latitude", "longitude": "longitude"},
+          "config": {"showLegend": false, "style": {"color": {"field": "shaded", "fixed": "#FF9830"}, "size": {"fixed": 5, "min": 3, "max": 8}, "opacity": 0.85, "symbol": {"mode": "fixed", "fixed": "img/icons/marker/star.svg"}}}
         }]
       },
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT round(p.lat::numeric, 7)::double precision AS latitude, round(p.lon::numeric, 7)::double precision AS longitude, ps.shaded::int AS shaded, CASE WHEN ps.shaded THEN 'Shade' ELSE 'Direct sun' END AS shade_state, r.name AS route, r.variant AS variant, r.trip_id AS trip, p.seq AS sample, '2026-05-21 · 12:00 IST' AS departure FROM route_points p JOIN point_shade ps ON ps.route_id = p.route_id AND ps.seq = p.seq JOIN routes r ON r.route_id = p.route_id WHERE ps.scenario = 'summer_replay' AND ps.date = DATE '2026-05-21' AND ps.hour_local = 12 ORDER BY r.trip_id, r.variant, p.seq LIMIT 10000"}]
+      "targets": [
+        {"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT round(p.lat::numeric, 7)::double precision AS latitude, round(p.lon::numeric, 7)::double precision AS longitude, ps.shaded::int AS shaded, CASE WHEN ps.shaded THEN 'Shade' ELSE 'Direct sun' END AS shade_state, r.name AS route, r.variant AS variant, r.trip_id AS trip, p.seq AS sample, '2026-05-21 · 12:00 IST' AS departure FROM route_points p JOIN point_shade ps ON ps.route_id = p.route_id AND ps.seq = p.seq JOIN routes r ON r.route_id = p.route_id WHERE ps.scenario = 'summer_replay' AND ps.date = DATE '2026-05-21' AND ps.hour_local = 12 AND r.trip_id = 'panagal_to_natesan' ORDER BY r.variant, p.seq LIMIT 10000"},
+        {"refId": "B", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT round(p.lat::numeric, 7)::double precision AS latitude, round(p.lon::numeric, 7)::double precision AS longitude, ps.shaded::int AS shaded, CASE WHEN ps.shaded THEN 'Shade' ELSE 'Direct sun' END AS shade_state, r.name AS route, r.variant AS variant, r.trip_id AS trip, p.seq AS sample, '2026-05-21 · 12:00 IST' AS departure FROM route_points p JOIN point_shade ps ON ps.route_id = p.route_id AND ps.seq = p.seq JOIN routes r ON r.route_id = p.route_id WHERE ps.scenario = 'summer_replay' AND ps.date = DATE '2026-05-21' AND ps.hour_local = 12 AND r.trip_id = 'panagal_to_valluvar' ORDER BY r.variant, p.seq LIMIT 10000"},
+        {"refId": "C", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT round(p.lat::numeric, 7)::double precision AS latitude, round(p.lon::numeric, 7)::double precision AS longitude, ps.shaded::int AS shaded, CASE WHEN ps.shaded THEN 'Shade' ELSE 'Direct sun' END AS shade_state, r.name AS route, r.variant AS variant, r.trip_id AS trip, p.seq AS sample, '2026-05-21 · 12:00 IST' AS departure FROM route_points p JOIN point_shade ps ON ps.route_id = p.route_id AND ps.seq = p.seq JOIN routes r ON r.route_id = p.route_id WHERE ps.scenario = 'summer_replay' AND ps.date = DATE '2026-05-21' AND ps.hour_local = 12 AND r.trip_id = 'teynampet_to_natesan' ORDER BY r.variant, p.seq LIMIT 10000"},
+        {"refId": "D", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT round(p.lat::numeric, 7)::double precision AS latitude, round(p.lon::numeric, 7)::double precision AS longitude, ps.shaded::int AS shaded, CASE WHEN ps.shaded THEN 'Shade' ELSE 'Direct sun' END AS shade_state, r.name AS route, r.variant AS variant, r.trip_id AS trip, p.seq AS sample, '2026-05-21 · 12:00 IST' AS departure FROM route_points p JOIN point_shade ps ON ps.route_id = p.route_id AND ps.seq = p.seq JOIN routes r ON r.route_id = p.route_id WHERE ps.scenario = 'summer_replay' AND ps.date = DATE '2026-05-21' AND ps.hour_local = 12 AND r.trip_id = 'teynampet_to_valluvar' ORDER BY r.variant, p.seq LIMIT 10000"}
+      ]
     },
     {
       "id": 21, "type": "table", "title": "Every route at noon · length, shade and weather",
       "description": "All eight route variants, fixed archive day. Heavy cloud reduces direct sunlight but does not alter shadow geometry or the reported sun minutes.",
-      "gridPos": {"x": 0, "y": 67, "w": 24, "h": 8},
+      "gridPos": {"x": 0, "y": 89, "w": 24, "h": 13},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
-      "fieldConfig": {"defaults": {"decimals": 1}, "overrides": [
-        {"matcher": {"id": "byName", "options": "Length (m)"}, "properties": [{"id": "unit", "value": "lengthm"}, {"id": "decimals", "value": 0}]},
+      "fieldConfig": {"defaults": {"decimals": 1, "custom": {"width": 135, "wrapText": true}}, "overrides": [
+        {"matcher": {"id": "byName", "options": "Walk"}, "properties": [{"id": "custom.width", "value": 240}]},
+        {"matcher": {"id": "byName", "options": "Length (km)"}, "properties": [{"id": "unit", "value": "lengthkm"}, {"id": "decimals", "value": 1}]},
         {"matcher": {"id": "byRegexp", "options": ".*minutes.*"}, "properties": [{"id": "unit", "value": "m"}]},
         {"matcher": {"id": "byRegexp", "options": ".*%.*"}, "properties": [{"id": "unit", "value": "percent"}]},
         {"matcher": {"id": "byName", "options": "Feels like (°C)"}, "properties": [{"id": "unit", "value": "celsius"}]}
       ]},
       "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT r.name AS \"Walk\", s.variant AS \"Variant\", round(r.length_m::numeric) AS \"Length (m)\", round(s.walking_minutes::numeric, 1) AS \"Walk minutes\", round((s.shade_fraction * 100)::numeric, 1) AS \"Shade %\", round(s.sun_minutes::numeric, 1) AS \"Sun minutes\", round(s.heat_sun_minutes::numeric, 1) AS \"Hot-sun minutes\", round(s.apparent_temperature::numeric, 1) AS \"Feels like (°C)\", round(s.cloud_cover::numeric) AS \"Cloud %\", round(s.uv_index::numeric, 1) AS \"UV index\" FROM route_hour_summary s JOIN routes r ON r.route_id = s.route_id WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.hour_local = 12 ORDER BY r.name, s.variant"}]
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT r.name AS \"Walk\", CASE s.variant WHEN 'shade' THEN 'Shade route' ELSE 'Fastest' END AS \"Variant\", round((r.length_m / 1000)::numeric, 1) AS \"Length (km)\", round(s.walking_minutes::numeric, 1) AS \"Walk minutes\", round((s.shade_fraction * 100)::numeric, 1) AS \"Shade %\", round(s.sun_minutes::numeric, 1) AS \"Sun minutes\", round(s.apparent_temperature::numeric, 1) AS \"Feels like (°C)\", round(s.cloud_cover::numeric) AS \"Cloud %\" FROM route_hour_summary s JOIN routes r ON r.route_id = s.route_id WHERE s.scenario = 'summer_replay' AND s.date = DATE '2026-05-21' AND s.hour_local = 12 ORDER BY r.name, s.variant"}]
     },
     {
       "id": 24, "type": "text", "title": "How we know · an estimate, not safety advice",
-      "gridPos": {"x": 0, "y": 75, "w": 24, "h": 6},
-      "options": {"mode": "markdown", "content": "**Could a different route or departure hour keep more of my walk out of the sun?** This fixed replay covers four real Chennai origin/destination pairs, two route variants each, and every hourly departure from **06:00 to 18:00 IST on 21 May 2026**. It uses stored actual Open-Meteo archive weather, not synthetic weather or today's forecast. No variables or auto-refresh are needed.\n\n**Model assumptions:** building/tree surface heights on a **2 m grid**, ray-marched geometric shadows, **5 m** route sampling, **4.8 km/h** walking speed, departure-hour weather held through the walk. Sun minutes = walk minutes × (1 − shade fraction). Hot-sun minutes count only at apparent temperature **≥32°C** with sun up; below **3° elevation** the model marks shade / sun not up. Clouds are displayed separately and do not silently change geometry. Defaulted building heights, older canopy imagery, tree/building changes and sidewalk obstructions limit accuracy. **This is an estimate, not a street-temperature measurement, medical advice or heat-safety guarantee.**\n\n[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · ODbL. [Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps](https://data.source.coop/tge-labs/meta-chm-v2/) · CC BY 4.0. [Weather data by Open-Meteo.com](https://open-meteo.com/) · CC BY 4.0. Sun position is computed locally with pvlib. Replay data works offline; an online basemap may still need internet."}
+      "gridPos": {"x": 0, "y": 102, "w": 24, "h": 8},
+      "options": {"mode": "markdown", "content": "**Building heights are estimated; tree shade uses 1 m canopy data.** The coverage table shows how many buildings needed a default height. No new height dataset has been substituted without Chennai-specific validation.\n\nFour real walks, two route choices each; stored Open-Meteo archive weather on **21 May 2026**, not synthetic weather or today's forecast. The charts keep **06–18 IST**; the practical best/avoid advice uses **08–17**. Noon savings below one minute mean **No detour needed**.\n\n**How the estimate works:** 2 m building/tree surface grid, ray-marched geometric shadows, 5 m route samples and 4.8 km/h walking speed. Sun minutes = walk minutes × (1 − shade fraction). Departure-hour weather is held through the walk. Below 3° solar elevation the model marks sun not up. Hot-sun minutes use apparent temperature ≥32°C; they equal sun minutes throughout this replay, so duplicate chart series are omitted. Clouds do not change geometric shade. Imagery age, building changes and sidewalk obstructions limit accuracy. **Not a street-temperature measurement, medical advice or heat-safety guarantee.**\n\n[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · ODbL. [Meta / WRI canopy height](https://data.source.coop/tge-labs/meta-chm-v2/) · CC BY 4.0. [Open-Meteo weather](https://open-meteo.com/) · CC BY 4.0. [CARTO basemap](https://carto.com/attribution/) · map credits retained. Sun position uses pvlib. Replay queries need no new weather request; online basemap tiles still need internet."}
     },
     {
       "id": 22, "type": "table", "title": "Replay sources · observation dates, licenses and acquisition window",
       "description": "Source dates are shown honestly. An unknown observation date is Not recorded; fetch time is not imagery age.",
-      "gridPos": {"x": 0, "y": 81, "w": 24, "h": 8},
+      "gridPos": {"x": 0, "y": 110, "w": 24, "h": 10},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
-      "fieldConfig": {"defaults": {"custom": {"cellOptions": {"type": "auto"}}}, "overrides": [{"matcher": {"id": "byName", "options": "URL"}, "properties": [{"id": "links", "value": [{"title": "Open source", "url": "${__value.raw}", "targetBlank": true}]}]}]},
+      "fieldConfig": {"defaults": {"custom": {"width": 200, "wrapText": true, "cellOptions": {"type": "auto"}}}, "overrides": [{"matcher": {"id": "byName", "options": "Observed / imagery date"}, "properties": [{"id": "custom.width", "value": 230}]}, {"matcher": {"id": "byName", "options": "URL"}, "properties": [{"id": "links", "value": [{"title": "Open source", "url": "${__value.raw}", "targetBlank": true}]}]}, {"matcher": {"id": "byName", "options": "Notes"}, "properties": [{"id": "custom.width", "value": 330}]}]},
       "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT src.name AS \"Source\", src.license AS \"License\", src.attribution AS \"Attribution\", coalesce(nullif(src.data_date, ''), 'Not recorded') AS \"Observation / imagery dates\", coalesce(to_char(src.fetched_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') || ' IST', 'Not recorded') AS \"Fetched\", src.url AS \"URL\", coalesce(nullif(src.notes, ''), 'No additional notes') AS \"Notes\" FROM sources src WHERE src.name NOT ILIKE '%live%' ORDER BY src.name"}]
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT src.name AS \"Source\", src.license AS \"License\", coalesce(nullif(src.data_date, ''), 'Not recorded') AS \"Observed / imagery dates\", src.url AS \"URL\", coalesce(nullif(src.notes, ''), 'No additional notes') AS \"Notes\" FROM sources src WHERE src.name NOT ILIKE '%live%' ORDER BY src.name"}]
     },
     {
       "id": 23, "type": "table", "title": "Coverage · building-height uncertainty is not hidden",
       "description": "Actual measured coverage. Separate unrecorded OSM height/levels percentages are explicitly missing, not invented.",
-      "gridPos": {"x": 0, "y": 89, "w": 24, "h": 8},
+      "gridPos": {"x": 0, "y": 120, "w": 24, "h": 14},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
+      "fieldConfig": {"defaults": {"custom": {"width": 260, "wrapText": true}}, "overrides": [{"matcher": {"id": "byName", "options": "Meaning / limitation"}, "properties": [{"id": "custom.width", "value": 500}]}]},
       "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT c.metric AS \"Coverage metric\", round(c.value::numeric, 2)::text || CASE WHEN c.metric LIKE '%pct' THEN ' %' ELSE '' END AS \"Measured value\", c.notes AS \"Meaning / limitation\" FROM coverage c UNION ALL SELECT wanted.metric, 'Not recorded', 'Separate OSM height/levels coverage must be recorded by the pipeline; no estimate is substituted.' FROM (VALUES ('building_height_tag_pct', 'buildings_with_height_tag_pct'), ('building_levels_pct', 'buildings_with_levels_pct')) AS wanted(metric, alias) WHERE NOT EXISTS (SELECT 1 FROM coverage c WHERE c.metric IN (wanted.metric, wanted.alias)) ORDER BY \"Coverage metric\""}]
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT CASE c.metric WHEN 'walking_network_nodes' THEN 'Walking network intersections' WHEN 'walking_network_edges' THEN 'Walkable street segments' WHEN 'building_footprints' THEN 'Buildings in the walking area' WHEN 'grid_nonzero_height_pct' THEN 'Ground area with buildings or trees' WHEN 'canopy_grid_nonzero_pct' THEN 'Ground area with tree canopy' WHEN 'configured_trips' THEN 'Walks compared' WHEN 'routes_created' THEN 'Route choices analysed' WHEN 'building_height_tag_pct' THEN 'Buildings with recorded height' WHEN 'building_levels_pct' THEN 'Buildings with recorded floor count' WHEN 'building_height_default_pct' THEN 'Buildings using estimated height' WHEN 'canopy_tiles_used' THEN 'Canopy imagery tiles' WHEN 'canopy_grid_coverage_pct' THEN 'Area covered by canopy imagery' ELSE initcap(replace(c.metric, '_', ' ')) END AS \"Coverage\", round(c.value::numeric, 2)::text || CASE WHEN c.metric LIKE '%pct' THEN ' %' ELSE '' END AS \"Measured value\", CASE c.metric WHEN 'building_height_default_pct' THEN 'Default height where neither a height nor a floor count is recorded; not surveyed building heights.' WHEN 'building_height_tag_pct' THEN 'Buildings with an explicit height in OpenStreetMap.' WHEN 'building_levels_pct' THEN 'Height inferred from a recorded floor count, not surveyed.' ELSE c.notes END AS \"Meaning / limitation\" FROM coverage c ORDER BY \"Coverage\""}]
     }
   ]
 }

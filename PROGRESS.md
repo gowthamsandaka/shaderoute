@@ -1,5 +1,25 @@
 # Build progress
 
+## Current public story request
+
+- [x] Data-backed Chennai/date/noon feels-like header, full question, full-width
+  map, clean no-label CARTO basemap and distinct four-walk symbols.
+- [x] Computed noon headline: 41.4%, Panagal Park to Valluvar Kottam; sub-minute
+  savings correctly say "No detour needed".
+- [x] Practical best/worst departures use only 08:00-17:00; charts retain all
+  06:00-18:00 hours and two nonredundant sun-minute series.
+- [x] Stored UV is absent, so its empty column is removed. Real lengths use one
+  decimal; table widths and heights improved.
+- [x] Google 2.5D and GHSL licenses/geographic scope/resolution assessed; no
+  validated individual Chennai height replacement accepted. Defaults remain
+  98.81%, with explicit model and 1 m canopy limitations.
+- [x] Personal Cloud publication read back; 1,585 queries, 104 main selections,
+  three actual-SQL edge fixtures and 12 hosting guard tests passed.
+- [ ] Final refined screenshots, hosted health/CI and code publication.
+
+See [current presentation report](./docs/PUBLIC_STORY.md). Earlier sections below
+preserve their original historical counts and hosting milestones.
+
 ## Current free-tier hardening request
 
 - [x] Follow-up items 8/9: explicit health/keep-alive CU wake breakdown and revised

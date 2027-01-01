@@ -1,5 +1,12 @@
 # ShadeRoute Cloud acceptance
 
+## Current public presentation
+
+[Public story acceptance and screenshots](./PUBLIC_STORY.md) supersede the
+public presentation below: 14 panels, 12 anonymous query requests per viewport,
+four map targets and 1,585 total Cloud panel queries. The historical hardening
+measurements below retain their original 13-request baseline.
+
 ## Free-tier hardening: 1 January 2027
 
 Access: normal personal Neon console UI and the explicitly authorized

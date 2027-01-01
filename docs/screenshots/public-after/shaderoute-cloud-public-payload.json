@@ -1,0 +1,196 @@
+{
+  "measuredAt": "2027-01-01T16:39:21.201Z",
+  "unit": "bytes; query JSON separately; full HTTP transfer includes headers/assets/map tiles",
+  "abortedRequests": [
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED"
+  ],
+  "loads": [
+    {
+      "device": "desktop",
+      "queries": 12,
+      "decodedBytes": 394289,
+      "transferredBytes": 45553,
+      "fullHttpBytes": 5104200,
+      "panels": [
+        {
+          "device": "desktop",
+          "panel": 1,
+          "decodedBytes": 256,
+          "transferredBytes": 1535,
+          "rows": 1
+        },
+        {
+          "device": "desktop",
+          "panel": 20,
+          "decodedBytes": 384999,
+          "transferredBytes": 27283,
+          "rows": 2943
+        },
+        {
+          "device": "desktop",
+          "panel": 4,
+          "decodedBytes": 265,
+          "transferredBytes": 1546,
+          "rows": 1
+        },
+        {
+          "device": "desktop",
+          "panel": 3,
+          "decodedBytes": 1135,
+          "transferredBytes": 1603,
+          "rows": 4
+        },
+        {
+          "device": "desktop",
+          "panel": 2,
+          "decodedBytes": 937,
+          "transferredBytes": 1668,
+          "rows": 4
+        },
+        {
+          "device": "desktop",
+          "panel": 12,
+          "decodedBytes": 641,
+          "transferredBytes": 1540,
+          "rows": 13
+        },
+        {
+          "device": "desktop",
+          "panel": 11,
+          "decodedBytes": 637,
+          "transferredBytes": 1656,
+          "rows": 13
+        },
+        {
+          "device": "desktop",
+          "panel": 13,
+          "decodedBytes": 656,
+          "transferredBytes": 1544,
+          "rows": 13
+        },
+        {
+          "device": "desktop",
+          "panel": 14,
+          "decodedBytes": 658,
+          "transferredBytes": 1663,
+          "rows": 13
+        },
+        {
+          "device": "desktop",
+          "panel": 21,
+          "decodedBytes": 1381,
+          "transferredBytes": 1636,
+          "rows": 8
+        },
+        {
+          "device": "desktop",
+          "panel": 22,
+          "decodedBytes": 1174,
+          "transferredBytes": 1927,
+          "rows": 3
+        },
+        {
+          "device": "desktop",
+          "panel": 23,
+          "decodedBytes": 1550,
+          "transferredBytes": 1952,
+          "rows": 12
+        }
+      ]
+    },
+    {
+      "device": "mobile",
+      "queries": 12,
+      "decodedBytes": 394289,
+      "transferredBytes": 45540,
+      "fullHttpBytes": 306864,
+      "panels": [
+        {
+          "device": "mobile",
+          "panel": 1,
+          "decodedBytes": 256,
+          "transferredBytes": 1511,
+          "rows": 1
+        },
+        {
+          "device": "mobile",
+          "panel": 20,
+          "decodedBytes": 384999,
+          "transferredBytes": 27310,
+          "rows": 2943
+        },
+        {
+          "device": "mobile",
+          "panel": 4,
+          "decodedBytes": 265,
+          "transferredBytes": 1545,
+          "rows": 1
+        },
+        {
+          "device": "mobile",
+          "panel": 2,
+          "decodedBytes": 937,
+          "transferredBytes": 1540,
+          "rows": 4
+        },
+        {
+          "device": "mobile",
+          "panel": 3,
+          "decodedBytes": 1135,
+          "transferredBytes": 1727,
+          "rows": 4
+        },
+        {
+          "device": "mobile",
+          "panel": 12,
+          "decodedBytes": 641,
+          "transferredBytes": 1538,
+          "rows": 13
+        },
+        {
+          "device": "mobile",
+          "panel": 11,
+          "decodedBytes": 637,
+          "transferredBytes": 1655,
+          "rows": 13
+        },
+        {
+          "device": "mobile",
+          "panel": 13,
+          "decodedBytes": 656,
+          "transferredBytes": 1543,
+          "rows": 13
+        },
+        {
+          "device": "mobile",
+          "panel": 14,
+          "decodedBytes": 658,
+          "transferredBytes": 1661,
+          "rows": 13
+        },
+        {
+          "device": "mobile",
+          "panel": 21,
+          "decodedBytes": 1381,
+          "transferredBytes": 1633,
+          "rows": 8
+        },
+        {
+          "device": "mobile",
+          "panel": 22,
+          "decodedBytes": 1174,
+          "transferredBytes": 1926,
+          "rows": 3
+        },
+        {
+          "device": "mobile",
+          "panel": 23,
+          "decodedBytes": 1550,
+          "transferredBytes": 1951,
+          "rows": 12
+        }
+      ]
+    }
+  ]
+}
