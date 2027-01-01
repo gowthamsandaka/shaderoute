@@ -15,7 +15,13 @@
   98.81%, with explicit model and 1 m canopy limitations.
 - [x] Personal Cloud publication read back; 1,585 queries, 104 main selections,
   three actual-SQL edge fixtures and 12 hosting guard tests passed.
-- [ ] Final refined screenshots, hosted health/CI and code publication.
+- [x] Final desktop/phone screenshots and visible-table captures passed;
+  final anonymous browser acceptance took 23.7s, all Cloud checks exited zero.
+- [x] Story/screenshots commit b64c597 published. Hosted public health
+  53167696826 passed in 28.0s (56s job), CI 53167697166 passed 23 worker tests
+  with three intentional integration skips and 12 hosting guards, and monthly
+  53167701067 passed all 12 public query panels. Its bot commit 79f1626 was
+  safely fast-forwarded before recording this evidence.
 
 See [current presentation report](./docs/PUBLIC_STORY.md). Earlier sections below
 preserve their original historical counts and hosting milestones.

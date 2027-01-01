@@ -185,4 +185,21 @@ an uptime SLA. Standby creation and award submission remain separate user action
 
 ### Hosted publication evidence
 
-Final GitHub health/CI evidence is recorded after publishing this change.
+Source/screenshots commit: `b64c597a6dc62d77be71acfaca1b4f17d54a2c0d`.
+
+- [Public health 53167696826](https://github.com/gowthamsandaka/shaderoute/actions/runs/53167696826):
+  **PASS**, 56-second job, anonymous desktop/phone browser acceptance in
+  **28.0 seconds**. Each viewport had map 2,943 rows, hero 13 and both
+  recommendation tables four rows. Screenshots/results were uploaded.
+- [Worker/hosting CI 53167697166](https://github.com/gowthamsandaka/shaderoute/actions/runs/53167697166):
+  **PASS**, fresh worker build, 23 worker tests passed, three intentional
+  integration skips and all 12 hosting guards passed.
+- [Monthly keep-alive 53167701067](https://github.com/gowthamsandaka/shaderoute/actions/runs/53167701067):
+  **PASS**, all 12 public query panels returned data, auto-refresh OFF.
+  Bot commit `79f1626` changed only the dated health record; local main was
+  safely fast-forwarded before recording this evidence.
+
+These are verified manual runs of the existing scheduled workflows, not claims
+of observing a future scheduled firing or receiving a notification email.
+All validation commands exited zero. Existing third-party deprecation warnings
+are unchanged; no unrelated package/action upgrade was made.
