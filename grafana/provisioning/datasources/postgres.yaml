@@ -1,7 +1,7 @@
 apiVersion: 1
 datasources:
-  - name: ShadeRoute PostgreSQL
-    uid: shaderoute-postgres
+  - name: shaderoute-postgres
+    uid: fg90un5lo1iiof
     type: postgres
     access: proxy
     url: postgres:5432

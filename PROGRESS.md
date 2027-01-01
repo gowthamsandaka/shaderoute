@@ -6,8 +6,9 @@
 - [x] Project path: `/home/sandakag/projects/shaderoute`.
 - [x] Personal Grafana Cloud Free target, inventory and ShadeRoute folder verified through the user's GCX OAuth context.
 - [x] Main, health and fixed public-replay dashboard definitions deployed to the personal ShadeRoute folder and read back.
-- [x] Final Cloud updates verified with canonical source parity: 16 main, 11 health and 14 fixed replay panels. No Cloud data validation is claimed.
-- [ ] Cloud datasource and public share link: blocked by explicit HTTP 403 from the PDC plugin proxy; normal permission remediation required, no bypass.
+- [x] Final Cloud updates verified with canonical source parity: 16 main, 11 health and 14 fixed replay panels; all 1,583 Cloud panel queries populated across 104 main selections.
+- [x] After user-completed PDC setup, datasource health returned OK / Database Connection OK. Working UID `fg90un5lo1iiof` preserved without a duplicate Cloud datasource.
+- [x] Fixed replay public share enabled and read back; fresh signed-out Chromium verified all 14 panels, desktop/phone maps and charts, populated public queries and private-main access denial.
 - [x] Existing GitHub CLI account `gowthamsandaka` verified through WSL interoperability; personal public repository published with Linux Git and exact remote commit readback.
 
 ## Implementation
@@ -26,11 +27,13 @@
 - [x] Final fresh GitHub clone with independent secrets and empty isolated volumes produced 8 routes and 208 summaries. Full dashboard validation, 4 desktop/phone browser tests and 22 integration-enabled worker tests passed.
 - [x] GitHub source publication using Linux Git and the verified gowthamsandaka CLI credential helper; Actions passed 19 unit tests with 3 intentional integration skips.
 - [x] Only isolated clean-room containers/volumes/network were removed. Main Grafana, PostGIS and worker remain running.
-- [ ] Full Cloud/public-link acceptance and award submission: still blocked/pending, never reported as complete.
+- [x] Full Cloud/public-link acceptance passed. Five browser tests and 22 integration-enabled worker tests passed with exit code 0.
+- [ ] Award submission remains a separate user action through the official 2027 Personal entry portal.
 - [x] Added and started the requested optional local-only Cloudflare Tunnel Compose service.
 - [ ] Current fallback link validation: blocked by normal certificate-trust/DNS failures on regenerated quick-tunnel hostnames. Earlier replay/health/write-denial passes are not treated as final acceptance.
 - [x] User-supplied service account token transferred directly into ignored WSL `.env`; personal HTTPS API successfully read the ShadeRoute folder and existing datasource. No token displayed, `.env` untracked with permissions 600.
-- [ ] Existing datasource `fg90un5lo1iiof` health: HTTP 400, ERROR, network unreachable. No connected PDC agent or signing token. Prior PDC permission denial was not bypassed with the service account.
-- [ ] User-requested hosted database Option B: waiting for a user-created personal Free PostgreSQL/PostGIS account. No provider account, database or paid/trial resource created.
+- [x] User resolved the PDC connection; agent is running on the Postgres Compose network and the real datasource query path is healthy. Earlier network-unreachable diagnostics are historical, not current.
+- [x] Hosted Option B is not needed after PDC acceptance. No provider account, database or paid/trial resource created.
 - [x] Existing agent service renamed `pdc-agent`, with Docker-page `PDC_*` variable mapping and backwards-compatible `GCLOUD_*` values; same Postgres network and restricted SSH destination retained.
-- [ ] Direct PDC setup transfer stopped before any credentials were written: integrated browser request context failed with `Storage.getCookies: Method not found`. User must supply setup values through a local file, not chat. Network list shows the default token-bearing network has no datasource, while the newer network has one datasource and no token; selection must be reconciled before testing.
+- [x] The failed browser-token transfer was not bypassed. User supplied normal PDC setup; existing values were preserved and end-to-end Cloud/public query results verified.
+- [x] Public URL: https://gowthamb1711.grafana.net/public-dashboards/054a7ba9ad22437ca28d13b9cc27ce68. WSL, Docker, PostGIS, worker and PDC must remain online.

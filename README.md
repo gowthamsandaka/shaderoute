@@ -14,12 +14,11 @@ medical advice, heat-safety advice or a guarantee of a walkable/accessibility-sa
 The local computation and dashboards are separate from Grafana Cloud.
 The personal Cloud Free stack is verified as
 https://gowthamb1711.grafana.net and has a dedicated **ShadeRoute** folder.
-The main, health and fixed public-replay dashboard definitions have been deployed
-and read back there; their datasource connection is still pending.
-PDC access-policy reads returned **HTTP 403: plugin proxy route access denied**.
-That authorization issue must be resolved normally before the Cloud datasource
-can be connected and its panels/public link verified. No paid feature was enabled.
-The project must not be called submission-ready while that connection is unverified.
+The main, health and fixed public-replay dashboards are connected and verified.
+After the user completed normal PDC setup, the existing datasource health returned
+**OK: Database Connection OK**. All **1,583 Cloud panel queries** passed, including
+all 104 main scenario/trip/hour selections. Saved dashboards match repository JSON.
+No paid feature was enabled.
 The personal repository is https://github.com/gowthamsandaka/shaderoute.
 Linux Git uses the user's already-authenticated GitHub CLI through WSL
 interoperability; credentials are not copied into WSL or committed.
@@ -30,27 +29,30 @@ Cloud definitions, verified against repository source:
 - https://gowthamb1711.grafana.net/d/shaderoute-health
 - https://gowthamb1711.grafana.net/d/shaderoute-public
 
-These are authenticated dashboard URLs, **not public-share links**. No anonymous
-Cloud link has been created while the data connection is blocked.
+These are authenticated dashboard URLs. The fixed replay is also available without login:
+
+**https://gowthamb1711.grafana.net/public-dashboards/054a7ba9ad22437ca28d13b9cc27ce68**
+
+A fresh signed-out Chromium session verified all 14 public panels on desktop and
+phone, populated anonymous query responses, maps/charts and the sandboxed
+attribution panel. Main and health dashboards remain private. The public link
+depends on the laptop's PostGIS/PDC connection staying online.
+See [panel-by-panel Cloud acceptance](./docs/CLOUD_VALIDATION.md) for the complete
+results, commands, runtime requirements and submission step.
 
 The user-supplied service account token is stored only in ignored `.env` as
 `GRAFANA_CLOUD_TOKEN`, with `GRAFANA_CLOUD_URL` restricted to the personal stack.
-A direct authenticated HTTP API read of the ShadeRoute folder succeeded.
-The existing user-created datasource (`fg90un5lo1iiof`) has saved PostgreSQL
-settings but its health check returned HTTP 400 / ERROR / network unreachable.
-Its Admin service token is not a PDC signing token and is not used to bypass
-the earlier PDC permission denial.
+Publication and validation use that token directly with the personal Grafana HTTP
+API. The working user-created datasource is named `shaderoute-postgres`, UID
+`fg90un5lo1iiof`; source JSON and local provisioning use the same UID. No duplicate
+Cloud datasource was created. Its reader is `shaderoute_reader`, database
+`shaderoute`, host `postgres:5432`, SSL disabled inside the encrypted PDC tunnel.
+The service account token is not a PDC signing token.
 
-The requested **Option B** is a personal free hosted PostgreSQL/PostGIS database,
-a separate read-only Grafana role and GitHub Actions hourly refresh. It is not
-implemented yet: the user must create the provider account first. Neon documents
-a permanent [Free plan](https://neon.com/pricing) without a credit card and
-[PostGIS support](https://neon.com/docs/extensions/postgis). Create a personal
-Free project `shaderoute` and database `shaderoute`; never select a paid upgrade.
-Keep all connection credentials outside chat and Git. Once provisioned, validate
-storage/compute limits, SSL-required connectivity, refresh scheduling and all
-Cloud panel results before claiming delivery. A hosted database removes the
-laptop from the Cloud query path only after ingestion/scheduling is verified.
+Hosted PostgreSQL **Option B is no longer required** because PDC works. No hosted
+provider account, database, paid resource or trial was created. A future hosted
+database would remove the laptop from the query path only after its ingestion
+and scheduling were separately implemented and verified.
 
 ## Run in Ubuntu WSL
 
@@ -87,6 +89,8 @@ which caused the observed login screen. This project's WSL Grafana is separate;
 3300 avoids that collision without changing or stopping the unrelated service.
 
 ## Dashboard evidence
+
+![Verified anonymous Grafana Cloud replay](./docs/screenshots/shaderoute-cloud-public-desktop.png)
 
 ![Route and departure decision](./docs/screenshots/shaderoute-main-desktop.png)
 ![Blue shade and orange direct sun, with OSM attribution](./docs/screenshots/shaderoute-main-map.png)
@@ -149,16 +153,16 @@ flowchart LR
   Weather[Open-Meteo forecast and archive] --> Worker
   Worker --> DB[PostGIS in WSL]
   DB --> Local[Local Grafana OSS]
-  Cloud[Personal Grafana Cloud Free] -->|encrypted query tunnel| PDC[PDC agent in WSL - pending authorization]
+  Cloud[Personal Grafana Cloud Free] -->|encrypted query tunnel| PDC[Connected PDC agent in WSL]
   PDC -->|only postgres:5432, read-only role| DB
-  Viewer[Public viewer] --> Public[Variable-free externally shared replay - pending verification]
+  Viewer[Public viewer] --> Public[Verified variable-free externally shared replay]
   Public --> Cloud
 ```
 
-1. Resolve the PDC authorization error in the personal stack through normal
-   account permissions or Grafana support. Do not switch accounts or extract browser credentials.
+1. Use only the personal stack and normal account permissions. The earlier
+   PDC setup blocker was resolved by the user; do not extract browser credentials.
 2. In https://gowthamb1711.grafana.net/connections/private-data-source-connections,
-   create a **ShadeRoute** network and generate a stack-scoped PDC signing token.
+   reuse the user's connected PDC network and its stack-scoped signing token.
    Confirm the free plan remains selected; do not accept a paid upgrade.
 3. Save `GCLOUD_PDC_SIGNING_TOKEN`, `GCLOUD_HOSTED_GRAFANA_ID=1443997` and
    `GCLOUD_PDC_CLUSTER=prod-ap-south-1` only in `.env`. Add `COMPOSE_PROFILES=cloud`.
@@ -170,11 +174,11 @@ flowchart LR
    `docker compose --profile cloud up -d pdc-agent`. These map to the image's
    `GCLOUD_*` variables; the older environment names remain compatible.
    Do not start it until all setup values for the selected network are present.
-5. Create the PostgreSQL datasource in the personal stack with stable UID
-   `shaderoute-postgres`, hostname `postgres:5432`, database `shaderoute`,
+5. Reuse the PostgreSQL datasource named `shaderoute-postgres`, stable UID
+   `fg90un5lo1iiof`, hostname `postgres:5432`, database `shaderoute`,
    user `shaderoute_reader` and its secret from `.env`. Select the authorized PDC network.
    Verify datasource health and a real `SELECT count(*) FROM routes` query.
-6. With GCX authenticated (native WSL `gcx` or existing `gcx.exe` interoperability),
+6. With `GRAFANA_CLOUD_URL` and `GRAFANA_CLOUD_TOKEN` in ignored `.env`,
    run `bash scripts/publish_cloud.sh personal`
    to deploy the JSON from `grafana/dashboards/` to the Cloud ShadeRoute folder.
    Never make Cloud-only edits or overwrite anything outside that folder.
@@ -191,13 +195,16 @@ If a write times out, read the resource back; never blindly replay the write.
 docker compose run --rm --no-deps -T worker python -m pytest -q tests
 docker compose run --rm --no-deps -T -e SHADEROUTE_INTEGRATION=1 worker python -m pytest -q tests
 python3 scripts/validate_dashboards.py
+python3 scripts/validate_dashboards.py --grafana-url http://localhost:3300 --cloud
 docker compose run --rm --no-deps -T worker python -m shaderoute.cli --replay-only --export-shadows
 ```
 
 The current verified worker suite has **22 passing tests** with integration
 enabled. Dashboard SQL validation covered **104 variable combinations, 1,583
-SQL queries and 53 Grafana query results**. Four real Chromium browser tests
-cover the three anonymous dashboards and denied dashboard creation. They scroll
+SQL queries and 53 local Grafana query results**; the same **1,583 panel queries
+also passed through the Cloud API**. Five real Chromium browser tests
+cover the three local dashboards, denied anonymous creation and signed-out Cloud
+replay on desktop/phone. They scroll
 lazy panels, inspect query errors and render the route map; the selected replay
 recommendation must appear within 10 seconds.
 Cached replay also completed on an **internal Docker network without Internet
@@ -215,7 +222,7 @@ and separate ports/network, then produced **8 routes and 208 summaries**.
 The same 22 worker tests, 4 browser tests and full dashboard validator all passed.
 Only the isolated acceptance containers/volumes/network were removed afterwards;
 the main stack remains running. This verifies local clean-room restoration,
-not the still-blocked Cloud datasource/public link.
+independently of the subsequently verified Cloud connection and public share.
 
 Browser validation is under `tests/browser`:
 
@@ -225,6 +232,8 @@ npm ci
 npm run build
 npx playwright install --with-deps chromium
 npm test
+# Include signed-out Cloud desktop/phone acceptance:
+GRAFANA_PUBLIC_URL=https://gowthamb1711.grafana.net/public-dashboards/054a7ba9ad22437ca28d13b9cc27ce68 npm test
 ```
 
 If host browser libraries are unavailable, use the matching official Playwright
@@ -238,8 +247,8 @@ This alternative exposes **only local Grafana**, never Postgres. It requires
 an awake laptop and Internet access; temporary URLs are not stable hosting.
 Do not use it to bypass a Cloud permission denial.
 
-The optional Compose `public` profile provides the requested independent local
-fallback. It does not grant access to Grafana Cloud or resolve its PDC denial:
+The optional Compose `public` profile provides an independent local fallback.
+It is not needed for the verified Cloud public link above:
 
 ```bash
 docker compose up -d cloudflared
@@ -256,8 +265,9 @@ On 1 January 2027, a first anonymous public Chromium run passed the replay,
 health and write-denial journeys, but exceeded the main decision timing limit.
 Subsequent generated hostnames failed normal certificate validation and DNS
 resolution. No TLS validation was disabled. Therefore **no current public URL
-is certified working or submission-ready**. Normal network/DNS/CA trust
-remediation is required; the local dashboards remain the verified baseline.
+for this fallback is certified working**. Use the verified Grafana Cloud public
+link instead; normal network/DNS/CA trust remediation is required before relying
+on a quick tunnel.
 
 ```bash
 # Run inside WSL; download the official Linux binary only if not installed.

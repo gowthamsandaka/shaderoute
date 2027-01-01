@@ -1,30 +1,60 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-context="${1:-personal}"
-if command -v gcx >/dev/null; then
-  gcx_binary=gcx
-elif command -v gcx.exe >/dev/null; then
-  gcx_binary=gcx.exe
-else
-  echo "GCX is unavailable; install it in WSL or enable interoperability with the existing gcx.exe." >&2
-  exit 1
-fi
-target="$("$gcx_binary" --context "$context" config list-contexts --jq ".contexts[] | select(.name==\"$context\") | .server")"
-if [[ "$target" != '"https://gowthamb1711.grafana.net"' && "$target" != 'https://gowthamb1711.grafana.net' ]]; then
-  echo "Refusing to publish: selected context is not the personal ShadeRoute stack" >&2
-  exit 1
-fi
-"$gcx_binary" --context "$context" config check
-"$gcx_binary" --context "$context" api /api/datasources/uid/shaderoute-postgres/health
-"$gcx_binary" --context "$context" api /api/folders/shaderoute --jq '{uid,title}'
-for file in grafana/dashboards/shaderoute-{main,health,public}.json; do
-  uid="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["uid"])' "$file")"
-  # No automatic replay after a failed/ambiguous write. Always reconcile by UID.
-  python3 - "$file" <<'PY' | "$gcx_binary" --context "$context" api /api/dashboards/db --data @-
-import json,sys
-dashboard=json.load(open(sys.argv[1]))
-print(json.dumps({"dashboard":dashboard,"folderUid":"shaderoute","overwrite":True}))
+python3 - "${1:-personal}" <<'PY'
+import json
+import pathlib
+import runpy
+import sys
+import urllib.error
+import urllib.request
+
+if sys.argv[1] != "personal":
+    raise SystemExit("Refusing to publish outside the personal ShadeRoute stack")
+settings = dict(
+    line.split("=", 1) for line in pathlib.Path(".env").read_text().splitlines()
+    if "=" in line and not line.lstrip().startswith("#")
+)
+base = settings.get("GRAFANA_CLOUD_URL", "").strip().strip("'\"")
+token = settings.get("GRAFANA_CLOUD_TOKEN", "").strip().strip("'\"")
+if base != "https://gowthamb1711.grafana.net" or not token:
+    raise SystemExit("Set the personal GRAFANA_CLOUD_URL and GRAFANA_CLOUD_TOKEN in ignored .env")
+validator = runpy.run_path("scripts/validate_dashboards.py")
+
+
+def api(path, body=None):
+    request = urllib.request.Request(
+        base + path,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        raise SystemExit(f"Grafana HTTP {error.code} at {path}; no automatic write replay") from None
+    except urllib.error.URLError:
+        raise SystemExit(f"Grafana transport failure at {path}; reconcile writes before retrying") from None
+
+
+uid = validator["DATASOURCE"]["uid"]
+datasource = api(f"/api/datasources/uid/{uid}")
+validator["validate_frontend_datasource"](datasource, "shaderoute")
+health = api(f"/api/datasources/uid/{uid}/health")
+validator["require"](health.get("status") == "OK", "Cloud datasource is not healthy")
+folder = api("/api/folders/shaderoute")
+validator["require"](folder.get("uid") == "shaderoute", "Wrong Cloud folder")
+print("PASS personal Cloud datasource: Database Connection OK")
+for name in ("shaderoute-main", "shaderoute-health", "shaderoute-public"):
+    dashboard = json.loads(pathlib.Path(f"grafana/dashboards/{name}.json").read_text())
+    validator["require"](dashboard["uid"] == name, "Source dashboard UID mismatch")
+    validator["validate_shape"](dashboard)
+    existing = api(f"/api/dashboards/uid/{name}")
+    validator["require"](existing["meta"]["folderUid"] == "shaderoute",
+                         "Refusing to overwrite a dashboard outside ShadeRoute")
+    api("/api/dashboards/db", {"dashboard": dashboard, "folderUid": "shaderoute", "overwrite": True})
+    saved = api(f"/api/dashboards/uid/{name}")
+    validator["require"](saved["meta"]["folderUid"] == "shaderoute", "Saved outside ShadeRoute")
+    validator["require_parity"](dashboard, saved["dashboard"], "Cloud " + name)
+    print(f"PASS saved Cloud source parity: {name} ({len(dashboard['panels'])} panels)")
 PY
-  "$gcx_binary" --context "$context" api "/api/dashboards/uid/$uid" --jq '{uid:.dashboard.uid,title:.dashboard.title,folderUid:.meta.folderUid}'
-done

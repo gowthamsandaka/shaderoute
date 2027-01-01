@@ -5,19 +5,11 @@ const base = process.env.GRAFANA_TEST_URL ?? 'http://localhost:3300';
 const screenshots = new URL('../../docs/screenshots/', import.meta.url).pathname;
 
 async function loadAllPanels(page, panelCount) {
-  const scroller = await page.evaluateHandle(() => {
-    let element = document.querySelector('[role="region"],section[aria-label],section[aria-labelledby]');
-    while (element) {
-      if (element === document.body || element === document.documentElement) return document.scrollingElement;
-      if (element.clientHeight > 0 && element.scrollHeight > element.clientHeight
-          && ['auto', 'scroll'].includes(getComputedStyle(element).overflowY)) return element;
-      element = element.parentElement;
-    }
-    return document.scrollingElement;
-  });
-  for (let top = 0; top <= await scroller.evaluate(element => element.scrollHeight) + 600; top += 600) {
-    await scroller.evaluate((element, position) => { element.scrollTop = position; }, top);
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const panels = page.locator('.react-grid-item');
+  await expect(panels).toHaveCount(panelCount);
+  for (const panel of await panels.all()) {
+    await panel.scrollIntoViewIfNeeded();
+    await expect(panel.getByRole('region')).toBeVisible();
     await page.waitForLoadState('networkidle');
   }
   await expect(page.getByRole('region')).toHaveCount(panelCount);
@@ -26,10 +18,16 @@ async function loadAllPanels(page, panelCount) {
 async function checkPanels(page, uid, mobile = false) {
   for (const region of await page.getByRole('region').all()) {
     await region.scrollIntoViewIfNeeded();
+    await page.waitForLoadState('networkidle');
     const heading = await region.getByRole('heading').first().innerText();
-    await expect.poll(async () => (await region.innerText()).replace(heading, '').trim().length > 0
-      || await region.locator('canvas,table,.ol-viewport').count() > 0,
-    { timeout: 10000 }).toBeTruthy();
+    await expect.poll(async () => {
+      if (await region.locator('iframe').count()) {
+        return (await region.locator('iframe').contentFrame().locator('body').innerText()).trim().length > 0;
+      }
+      return (await region.innerText()).replace(heading, '').trim().length > 0
+        || await region.locator('canvas,table,.ol-viewport').count() > 0;
+    },
+    { timeout: 10000, message: `Panel must render data: ${heading}` }).toBeTruthy();
     await expect(region.getByText('No data', { exact: true })).toHaveCount(0);
     const prefix = `${screenshots}/${uid}-${mobile ? 'mobile-' : ''}`;
     if (heading.includes('map') || heading.includes('blue shade')) {
@@ -100,4 +98,45 @@ test('anonymous viewer cannot create dashboards', async ({ request }) => {
   expect([401, 403]).toContain(denied.status());
   const after = await request.get(`${base}/api/search?query=shaderoute-permission-probe`);
   expect(await after.json()).toEqual([]);
+});
+
+test('Cloud public replay displays every panel without an authenticated session', async ({ page }) => {
+  test.skip(!process.env.GRAFANA_PUBLIC_URL, 'Set GRAFANA_PUBLIC_URL to the personal Cloud public share');
+  test.setTimeout(180000);
+  const url = new URL(process.env.GRAFANA_PUBLIC_URL);
+  expect(url.origin).toBe('https://gowthamb1711.grafana.net');
+  expect(url.pathname).toMatch(/^\/public-dashboards\/[a-f0-9]+$/);
+  const queries = [];
+  page.on('response', response => {
+    if (/\/api\/public\/dashboards\/.*\/query$/.test(new URL(response.url()).pathname)) {
+      queries.push((async () => {
+        expect(response.status()).toBe(200);
+        const results = Object.values((await response.json()).results);
+        expect(results.length).toBeGreaterThan(0);
+        for (const result of results) {
+          expect(result.error).toBeFalsy();
+          expect(result.frames.some(frame => frame.data.values.some(column => column.length > 0))).toBeTruthy();
+        }
+      })());
+    }
+  });
+  await page.goto(url.href, { waitUntil: 'networkidle' });
+  await expect(page.getByText('Summer replay', { exact: false }).first()).toBeVisible();
+  await mkdir(screenshots, { recursive: true });
+  for (const mobile of [false, true]) {
+    if (mobile) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.reload({ waitUntil: 'networkidle' });
+    }
+    await loadAllPanels(page, 14);
+    await checkPanels(page, 'shaderoute-cloud-public', mobile);
+    await page.screenshot({
+      path: `${screenshots}/shaderoute-cloud-public-${mobile ? 'mobile' : 'desktop'}.png`,
+      fullPage: !mobile,
+    });
+  }
+  expect(queries.length).toBeGreaterThanOrEqual(26);
+  await Promise.all(queries);
+  const privateDashboard = await page.request.get(`${url.origin}/api/dashboards/uid/shaderoute-main`);
+  expect([401, 403]).toContain(privateDashboard.status());
 });

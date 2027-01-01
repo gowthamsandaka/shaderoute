@@ -3,11 +3,13 @@
 
     python3 scripts/validate_dashboards.py
     python3 scripts/validate_dashboards.py --grafana-url http://localhost:3300
+    python3 scripts/validate_dashboards.py --cloud
     python3 scripts/validate_dashboards.py --cloud-readback-dir /path/to/saved/readbacks
 
 Uses only the Python standard library and the existing Compose PostgreSQL container.
-Credentials stay inside that container. No data or credentials are sent off-machine.
-Cloud comparisons read existing files only; they never contact a Cloud API.
+Local credentials stay inside the PostgreSQL container. File-based Cloud
+comparisons make no network requests. Explicit --cloud validation sends only
+dashboard queries to the personal stack, using its service token from ignored .env.
 """
 
 import argparse
@@ -17,12 +19,14 @@ import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DATASOURCE = {"type": "grafana-postgresql-datasource", "uid": "shaderoute-postgres"}
+DATASOURCE = {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}
 COLORS = {"0": "#FF9830", "1": "#5794F2"}
 CHART_FIELDS = (
     "Fastest · sun minutes",
@@ -408,11 +412,91 @@ def verify_readback(dashboards, base_url, database):
           " (no target database injected)")
 
 
+def verify_cloud_api(dashboards):
+    settings = dict(
+        line.split("=", 1) for line in (ROOT / ".env").read_text().splitlines()
+        if "=" in line and not line.lstrip().startswith("#")
+    )
+    base = settings.get("GRAFANA_CLOUD_URL", "").strip().strip("'\"")
+    token = settings.get("GRAFANA_CLOUD_TOKEN", "").strip().strip("'\"")
+    require(base == "https://gowthamb1711.grafana.net" and token,
+            "Cloud validation requires the personal URL and service token in ignored .env")
+
+    def api(path, body=None):
+        request = Request(
+            base + path, data=None if body is None else json.dumps(body).encode(),
+            headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+        )
+        try:
+            with urlopen(request, timeout=120) as response:
+                return json.load(response)
+        except HTTPError as error:
+            raise AssertionError(f"Cloud HTTP {error.code} at {path}; no retry") from None
+        except URLError:
+            raise AssertionError(f"Cloud transport failure at {path}; no retry") from None
+
+    def query(queries):
+        end = int(time.time() * 1000)
+        results = api("/api/ds/query", {
+            "queries": queries, "from": str(end - 86400000), "to": str(end),
+        })["results"]
+        rows = {}
+        for target in queries:
+            ref = target["refId"]
+            result = results[ref]
+            require(not result.get("error"), f"Cloud query failed: {ref}")
+            records = []
+            for frame in result.get("frames", []):
+                fields = [field["name"] for field in frame["schema"]["fields"]]
+                records.extend(dict(zip(fields, row)) for row in zip(*frame["data"]["values"]))
+            require(records, f"Empty Cloud query: {ref}")
+            rows[ref] = records
+        return rows
+
+    def target(sql, ref):
+        return {"refId": ref, "datasource": DATASOURCE, "rawSql": sql,
+                "format": "table", "intervalMs": 3600000, "maxDataPoints": 10000}
+
+    datasource = api(f"/api/datasources/uid/{DATASOURCE['uid']}")
+    validate_frontend_datasource(datasource, "shaderoute")
+    require(api(f"/api/datasources/uid/{DATASOURCE['uid']}/health").get("status") == "OK",
+            "Cloud datasource health is not OK")
+    for dashboard in dashboards:
+        saved = api(f"/api/dashboards/uid/{dashboard['uid']}")
+        require(saved["meta"]["folderUid"] == "shaderoute", "Cloud dashboard outside ShadeRoute")
+        require_parity(dashboard, saved["dashboard"], "Cloud " + dashboard["uid"])
+    trips = query([target(dashboards[0]["templating"]["list"][1]["query"], "trips")])["trips"]
+    require(len(trips) == 4 and len({row["__value"] for row in trips}) == 4,
+            "Cloud trip variable must expose four unique trips")
+    count = 0
+    for dashboard in dashboards:
+        combinations = itertools.product(("live", "summer_replay"), trips, range(6, 19)) \
+            if dashboard["uid"] == "shaderoute-main" else [("", {"__value": ""}, 12)]
+        for scenario, trip, hour in combinations:
+            queries, checks = [], []
+            context = f"{dashboard['uid']}/{scenario}/{trip['__value']}/{hour}"
+            for panel in dashboard["panels"]:
+                for index, item in enumerate(panel.get("targets", [])):
+                    ref = f"p{panel['id']}-{index}"
+                    queries.append(target(interpolate(item["rawSql"], scenario, trip["__value"], hour), ref))
+                    checks.append((ref, panel))
+            rows = query(queries)
+            for ref, panel in checks:
+                validate_rows(panel, rows[ref], context)
+            count += len(queries)
+        print(f"PASS Cloud {dashboard['uid']}: all {len(dashboard['panels'])} panels;"
+              " source parity and every query populated"
+              + (" for all 104 selections" if dashboard["uid"] == "shaderoute-main" else ""))
+    print(f"PASS personal Cloud API: four trip options, 104 selections, {count} panel queries")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--grafana-url", help="Also compare WSL-local readback, e.g. http://localhost:3300")
     parser.add_argument("--cloud-readback-dir", type=Path,
                         help="Compare only the three saved Cloud resource JSON files; no Cloud requests")
+    parser.add_argument("--cloud", action="store_true",
+                        help="Also validate every selection through the personal Cloud API using ignored .env")
     args = parser.parse_args()
     dashboards = [
         json.loads((ROOT / "grafana" / "dashboards" / f"{uid}.json").read_text())
@@ -497,6 +581,8 @@ def main():
     print("PASS healthy failure sentinel (empty failure set exercised without modifying data)")
     if args.grafana_url:
         verify_readback(dashboards, args.grafana_url, identity[0]["database"])
+    if args.cloud:
+        verify_cloud_api(dashboards)
 
 
 if __name__ == "__main__":
