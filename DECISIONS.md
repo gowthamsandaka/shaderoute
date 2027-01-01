@@ -22,3 +22,5 @@
 - Final local validation passed 22 worker tests, 4 Chromium desktop/phone tests, 104 variable combinations, 1,583 SQL queries and 53 frontend query results. Cached replay was also tested on an internal Docker network without Internet egress.
 - A fresh public GitHub clone with empty isolated volumes produced 8 routes and 208 summaries and passed the same validation. Only its isolated Docker resources were removed; the main stack was preserved.
 - GitHub Actions passed 19 worker unit tests; its 3 database integration skips are intentional and covered by the 22-test local/clean-room runs.
+- Following the second instruction file, an optional `cloudflared` Compose service exposes only the independently owned anonymous local Grafana. It creates no Cloud connection and does not bypass PDC authorization. No token/account/domain/paid feature is used.
+- Public fallback verification on 1 January 2027 initially passed replay, health and anonymous write denial, but subsequent quick-tunnel hostnames failed certificate trust and DNS resolution. TLS verification was not bypassed; no currently reliable public link is claimed.

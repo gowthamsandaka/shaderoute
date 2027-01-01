@@ -214,6 +214,27 @@ This alternative exposes **only local Grafana**, never Postgres. It requires
 an awake laptop and Internet access; temporary URLs are not stable hosting.
 Do not use it to bypass a Cloud permission denial.
 
+The optional Compose `public` profile provides the requested independent local
+fallback. It does not grant access to Grafana Cloud or resolve its PDC denial:
+
+```bash
+docker compose up -d cloudflared
+docker compose logs --no-color cloudflared \
+  | grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1
+```
+
+Append `/d/shaderoute-public` to the generated URL. No account, domain, token
+or paid plan is created. The hostname can change whenever the tunnel restarts.
+Keep Windows awake, Ubuntu WSL, Docker, PostGIS, Grafana, the worker and
+cloudflared running. After a laptop restart, start these services again.
+
+On 1 January 2027, a first anonymous public Chromium run passed the replay,
+health and write-denial journeys, but exceeded the main decision timing limit.
+Subsequent generated hostnames failed normal certificate validation and DNS
+resolution. No TLS validation was disabled. Therefore **no current public URL
+is certified working or submission-ready**. Normal network/DNS/CA trust
+remediation is required; the local dashboards remain the verified baseline.
+
 ```bash
 # Run inside WSL; download the official Linux binary only if not installed.
 mkdir -p ~/.local/bin

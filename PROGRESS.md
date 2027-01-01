@@ -27,3 +27,5 @@
 - [x] GitHub source publication using Linux Git and the verified gowthamsandaka CLI credential helper; Actions passed 19 unit tests with 3 intentional integration skips.
 - [x] Only isolated clean-room containers/volumes/network were removed. Main Grafana, PostGIS and worker remain running.
 - [ ] Full Cloud/public-link acceptance and award submission: still blocked/pending, never reported as complete.
+- [x] Added and started the requested optional local-only Cloudflare Tunnel Compose service.
+- [ ] Current fallback link validation: blocked by normal certificate-trust/DNS failures on regenerated quick-tunnel hostnames. Earlier replay/health/write-denial passes are not treated as final acceptance.
