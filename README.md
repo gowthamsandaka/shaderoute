@@ -33,6 +33,25 @@ Cloud definitions, verified against repository source:
 These are authenticated dashboard URLs, **not public-share links**. No anonymous
 Cloud link has been created while the data connection is blocked.
 
+The user-supplied service account token is stored only in ignored `.env` as
+`GRAFANA_CLOUD_TOKEN`, with `GRAFANA_CLOUD_URL` restricted to the personal stack.
+A direct authenticated HTTP API read of the ShadeRoute folder succeeded.
+The existing user-created datasource (`fg90un5lo1iiof`) has saved PostgreSQL
+settings but its health check returned HTTP 400 / ERROR / network unreachable.
+Its Admin service token is not a PDC signing token and is not used to bypass
+the earlier PDC permission denial.
+
+The requested **Option B** is a personal free hosted PostgreSQL/PostGIS database,
+a separate read-only Grafana role and GitHub Actions hourly refresh. It is not
+implemented yet: the user must create the provider account first. Neon documents
+a permanent [Free plan](https://neon.com/pricing) without a credit card and
+[PostGIS support](https://neon.com/docs/extensions/postgis). Create a personal
+Free project `shaderoute` and database `shaderoute`; never select a paid upgrade.
+Keep all connection credentials outside chat and Git. Once provisioned, validate
+storage/compute limits, SSL-required connectivity, refresh scheduling and all
+Cloud panel results before claiming delivery. A hosted database removes the
+laptop from the Cloud query path only after ingestion/scheduling is verified.
+
 ## Run in Ubuntu WSL
 
 Prerequisites: Ubuntu 22.04 WSL, Docker Engine running inside WSL with Compose,

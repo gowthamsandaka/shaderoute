@@ -29,3 +29,6 @@
 - [ ] Full Cloud/public-link acceptance and award submission: still blocked/pending, never reported as complete.
 - [x] Added and started the requested optional local-only Cloudflare Tunnel Compose service.
 - [ ] Current fallback link validation: blocked by normal certificate-trust/DNS failures on regenerated quick-tunnel hostnames. Earlier replay/health/write-denial passes are not treated as final acceptance.
+- [x] User-supplied service account token transferred directly into ignored WSL `.env`; personal HTTPS API successfully read the ShadeRoute folder and existing datasource. No token displayed, `.env` untracked with permissions 600.
+- [ ] Existing datasource `fg90un5lo1iiof` health: HTTP 400, ERROR, network unreachable. No connected PDC agent or signing token. Prior PDC permission denial was not bypassed with the service account.
+- [ ] User-requested hosted database Option B: waiting for a user-created personal Free PostgreSQL/PostGIS account. No provider account, database or paid/trial resource created.
