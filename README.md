@@ -14,10 +14,12 @@ medical advice, heat-safety advice or a guarantee of a walkable/accessibility-sa
 The local computation and dashboards are separate from Grafana Cloud.
 The personal Cloud Free stack is verified as
 https://gowthamb1711.grafana.net and has a dedicated **ShadeRoute** folder.
-The main, health and fixed public-replay dashboards are connected and verified.
-After the user completed normal PDC setup, the existing datasource health returned
-**OK: Database Connection OK**. All **1,583 Cloud panel queries** passed, including
-all 104 main scenario/trip/hour selections. Saved dashboards match repository JSON.
+The main, health and fixed public-replay dashboards are connected to **Neon**.
+Datasource health is **OK: Database Connection OK**. All **1,583 Cloud panel
+queries** passed, including all 104 main scenario/trip/hour selections, with the
+entire laptop application stack stopped. Saved dashboards match repository JSON.
+Hourly refresh and public browser monitoring run in GitHub Actions.
+**The laptop, WSL, local Docker, PostGIS and PDC are not required for Cloud use.**
 No paid feature was enabled.
 The personal repository is https://github.com/gowthamsandaka/shaderoute.
 Linux Git uses the user's already-authenticated GitHub CLI through WSL
@@ -35,8 +37,9 @@ These are authenticated dashboard URLs. The fixed replay is also available witho
 
 A fresh signed-out Chromium session verified all 14 public panels on desktop and
 phone, populated anonymous query responses, maps/charts and the sandboxed
-attribution panel. Main and health dashboards remain private. The public link
-depends on the laptop's PostGIS/PDC connection staying online.
+attribution panel. Main and health dashboards remain private. The latest test
+ran on GitHub's runner while all five ShadeRoute laptop services were stopped:
+[hosted refresh and public proof](https://github.com/gowthamsandaka/shaderoute/actions/runs/53141020450).
 See [panel-by-panel Cloud acceptance](./docs/CLOUD_VALIDATION.md) for the complete
 results, commands, runtime requirements and submission step.
 
@@ -46,49 +49,52 @@ Publication and validation use that token directly with the personal Grafana HTT
 API. The working user-created datasource is named `shaderoute-postgres`, UID
 `fg90un5lo1iiof`; source JSON and local provisioning use the same UID. No duplicate
 Cloud datasource was created. Its reader is `shaderoute_reader`, database
-`shaderoute`, host `postgres:5432`, SSL disabled inside the encrypted PDC tunnel.
-The service account token is not a PDC signing token.
+`shaderoute`, hosted on the personal Neon project with **SSL required** and
+**PDC disabled**. Local development provisioning still points to its independent
+`postgres:5432` database. The service account token is not a PDC signing token.
 
-PDC remains the verified active connection. The user subsequently requested
-Neon hosting to remove the laptop dependency; that migration is not yet active.
-The personal Neon project `shaderoute` and `production` branch exist, and the
-`shaderoute` database was created. No paid resource or trial was enabled.
+PDC was the first verified connection, then the user requested laptop-independent
+Neon hosting. The personal Neon project `shaderoute`, branch `production` and
+database `shaderoute` now hold the live project data. No paid upgrade was enabled.
 
-### Laptop-independent Neon hosting: preparation status
+### Laptop-independent Neon hosting
 
-The Connect window's normal browser security policy blocked automatic transfer
-of its database URL to a local receiver. The receiver was stopped and removed;
-no browser policy, authentication or TLS check was bypassed. To continue, save
-the owner's connection URL locally in `neon-connection.env` as
-`NEON_DATABASE_URL=postgresql://...`, without putting it into chat or Git.
-It must target the personal project's `shaderoute` database, not `neondb`.
+The user saved the connection URL locally after the browser's security policy
+blocked automatic transfer. It was loaded privately into ignored `.env`, with
+permissions 600. No browser policy, authentication or TLS check was bypassed.
 
-Prepared components:
+Verified components:
 
 - [Transactional migration](./scripts/migrate_neon.py): copies all eight project
   tables from a repeatable-read snapshot, verifies counts and SHA-256 content,
   preserves the pipeline sequence and refuses replay into an existing target.
-  It requires encrypted Neon connections and creates separate reader and
-  narrowly scoped refresh roles; the owner credential never goes to Grafana or CI.
+  All eight tables passed exact count/content checks: 8 routes, 2,943 route
+  points, 216 weather rows, 312 summaries, 114,777 point-shade rows, 4 sources,
+  12 coverage metrics and 72 pipeline runs at migration time.
+  Neon runs PostgreSQL 18 and PostGIS 3.6.4; current database storage is about 41 MB.
+  It requires client-side TLS and creates separate reader and narrowly scoped
+  refresh roles; the owner credential never goes to Grafana or CI.
 - [Hourly workflow](./.github/workflows/refresh-neon.yml): requests a run at minute
   17 of each UTC hour, with concurrency control and a 20-minute timeout. It uses
   `NEON_DB_HOST` and `NEON_DB_PASSWORD` GitHub secrets for `shaderoute_refresh`,
-  mandatory TLS and the worker's `--refresh-only` mode. It is not enabled on the
-  default branch while credentials/migration are pending.
+  mandatory TLS and the worker's `--refresh-only` mode. It is active on `main`;
+  minute 17 UTC is minute 47 IST. Every run also checks all public panels on
+  desktop/phone without login and retains screenshot artifacts for 14 days.
 - [Verified model artifact](https://github.com/gowthamsandaka/shaderoute/releases/tag/hosted-model-v1):
   eight public-data/model files, about 13 MB unpacked, with SHA-256 validation.
   The workflow downloads this independently of the laptop. It never rebuilds
   routes or deletes historical route/replay data; missing/mismatched model data
   fails explicitly rather than reinitializing the database.
 
-Preparation passed **26 integration-enabled worker tests**, real isolated
-PostGIS migration/content/permission/replay checks, and a refresh using a fresh
-download of the public model artifact. This is not a successful Neon migration:
-Neon data loading, secret configuration, datasource switching and the test with
-the laptop stack stopped still require the saved connection file. The existing
-working PDC datasource and local services have been left unchanged.
+Validation passed **26 integration-enabled worker tests**, isolated real-PostGIS
+migration checks, actual Neon TLS/restricted-role checks and all 1,583 Cloud
+queries while the laptop stack was stopped. The first GitHub-hosted refresh
+passed in 2m50s; the full refresh/public-browser proof passed in 3m57s. Local
+containers remain stopped; their volumes were preserved as a backup.
 
-After privately loading the URL into ignored `.env`, the migration command is:
+For a future empty-target migration, with the local source running, the command
+is below. **Do not rerun it against the populated Neon database**; it deliberately
+refuses a blind replay:
 
 ```bash
 docker compose run --rm --no-deps -T \
@@ -97,14 +103,15 @@ docker compose run --rm --no-deps -T \
 ```
 
 Neon's pricing documentation checked on 1 January 2027 lists permanent Free
-hosting, 1 GB/project storage and 100 CU-hours/project; the current local database
-is about 46 MB. Free compute automatically suspends after five idle minutes and
+hosting, 1 GB/project storage and 100 CU-hours/project. Free compute automatically
+suspends after five idle minutes and
 cannot be kept always awake. GitHub schedules can be delayed and can be disabled
 after prolonged repository inactivity. This can provide laptop-independent
 on-demand access within quotas, **not a guaranteed 24/7 SLA or zero cold starts**.
-Monitor compute/storage use and refresh failures; no paid upgrade is authorized.
+Monitor compute/storage use and refresh failures; retained daily data grows over
+time and no automatic history deletion is configured. No paid upgrade is authorized.
 
-## Run in Ubuntu WSL
+## Optional local development/backup in Ubuntu WSL
 
 Prerequisites: Ubuntu 22.04 WSL, Docker Engine running inside WSL with Compose,
 Git and OpenSSL. Do not use Docker Desktop or put the project under `/mnt/c`.
@@ -198,16 +205,20 @@ Examples from the actual May replay:
 
 ```mermaid
 flowchart LR
-  OSM[Public OSM streets and buildings] --> Worker[Python worker in WSL]
-  CHM[Public Meta/WRI canopy COGs] --> Worker
+  OSM[Public OSM streets and buildings] --> Model[Versioned model artifact in GitHub]
+  CHM[Public Meta/WRI canopy COGs] --> Model
+  Model --> Worker[Hourly GitHub Actions worker]
   Weather[Open-Meteo forecast and archive] --> Worker
-  Worker --> DB[PostGIS in WSL]
-  DB --> Local[Local Grafana OSS]
-  Cloud[Personal Grafana Cloud Free] -->|encrypted query tunnel| PDC[Connected PDC agent in WSL]
-  PDC -->|only postgres:5432, read-only role| DB
+  Worker -->|TLS and limited refresh role| DB[Personal Neon PostgreSQL and PostGIS]
+  Cloud[Personal Grafana Cloud Free] -->|TLS and read-only role| DB
   Viewer[Public viewer] --> Public[Verified variable-free externally shared replay]
   Public --> Cloud
 ```
+
+The current connection needs no laptop or PDC agent. Only Neon, Grafana Cloud and
+GitHub Actions must remain available. Do not delete the local backup volumes.
+
+### Optional PDC backup setup, not the active Cloud connection
 
 1. Use only the personal stack and normal account permissions. The earlier
    PDC setup blocker was resolved by the user; do not extract browser credentials.
@@ -235,11 +246,22 @@ flowchart LR
 7. Share only the variable-free replay dashboard using **Anyone with the link**.
    Do not choose paid external email sharing. Verify every public panel without login.
 
-The laptop must remain awake with WSL, Docker, PostGIS and PDC online for Cloud
-queries. PDC is a query tunnel, not a database copy or always-on hosting service.
+If you explicitly switch the datasource back to PDC, the laptop must remain
+awake with WSL, Docker, PostGIS and PDC online. PDC is a query tunnel, not a
+database copy or always-on hosting service. Merely starting the backup stack
+does not switch the current Neon datasource.
 If a write times out, read the resource back; never blindly replay the write.
 
 ## Validation
+
+Current Cloud validation needs no local application container:
+
+```bash
+python3 scripts/validate_dashboards.py --cloud-only
+```
+
+The following development/integration commands require the local backup stack
+to be running; it is deliberately stopped for hosted acceptance:
 
 ```bash
 docker compose run --rm --no-deps -T worker python -m pytest -q tests
@@ -249,7 +271,7 @@ python3 scripts/validate_dashboards.py --grafana-url http://localhost:3300 --clo
 docker compose run --rm --no-deps -T worker python -m shaderoute.cli --replay-only --export-shadows
 ```
 
-The current verified worker suite has **22 passing tests** with integration
+The current verified worker suite has **26 passing tests** with integration
 enabled. Dashboard SQL validation covered **104 variable combinations, 1,583
 SQL queries and 53 local Grafana query results**; the same **1,583 panel queries
 also passed through the Cloud API**. Five real Chromium browser tests
@@ -266,7 +288,8 @@ database and cached raster, but no weather API or source-data download.
 Intentional validation failures appear in pipeline history with explicit test job names.
 GitHub Actions runs worker unit tests; the three ingested-database integration
 cases are intentionally skipped there and exercised by the full local command above.
-The published-source CI run passed **19 tests with those 3 intentional skips**.
+The original published-source CI run passed **19 tests with those 3 intentional skips**;
+the newer worker suite adds four hosted-connection/refresh regressions.
 A fresh GitHub clone booted with independent generated secrets, empty volumes
 and separate ports/network, then produced **8 routes and 208 summaries**.
 The same 22 worker tests, 4 browser tests and full dashboard validator all passed.
@@ -282,8 +305,8 @@ npm ci
 npm run build
 npx playwright install --with-deps chromium
 npm test
-# Include signed-out Cloud desktop/phone acceptance:
-GRAFANA_PUBLIC_URL=https://gowthamb1711.grafana.net/public-dashboards/054a7ba9ad22437ca28d13b9cc27ce68 npm test
+# Hosted-only desktop/phone acceptance, without local Grafana:
+GRAFANA_PUBLIC_URL=https://gowthamb1711.grafana.net/public-dashboards/054a7ba9ad22437ca28d13b9cc27ce68 npm test -- --grep "Cloud public replay"
 ```
 
 If host browser libraries are unavailable, use the matching official Playwright

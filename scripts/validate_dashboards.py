@@ -4,6 +4,7 @@
     python3 scripts/validate_dashboards.py
     python3 scripts/validate_dashboards.py --grafana-url http://localhost:3300
     python3 scripts/validate_dashboards.py --cloud
+    python3 scripts/validate_dashboards.py --cloud-only
     python3 scripts/validate_dashboards.py --cloud-readback-dir /path/to/saved/readbacks
 
 Uses only the Python standard library and the existing Compose PostgreSQL container.
@@ -497,7 +498,11 @@ def main():
                         help="Compare only the three saved Cloud resource JSON files; no Cloud requests")
     parser.add_argument("--cloud", action="store_true",
                         help="Also validate every selection through the personal Cloud API using ignored .env")
+    parser.add_argument("--cloud-only", action="store_true",
+                        help="Validate Cloud without contacting or starting any local application container")
     args = parser.parse_args()
+    if args.cloud_only and (args.grafana_url or args.cloud_readback_dir):
+        parser.error("--cloud-only cannot be combined with local or file-based readback")
     dashboards = [
         json.loads((ROOT / "grafana" / "dashboards" / f"{uid}.json").read_text())
         for uid in ("shaderoute-main", "shaderoute-health", "shaderoute-public")
@@ -509,6 +514,9 @@ def main():
     validate_frontend_regression()
     validate_stat_regression(dashboards[0])
     validate_mobile_regression(dashboards[0])
+    if args.cloud_only:
+        verify_cloud_api(dashboards)
+        return
     if args.cloud_readback_dir:
         verify_cloud_files(dashboards, args.cloud_readback_dir)
     identity, trips, geometry = sql_rows([
