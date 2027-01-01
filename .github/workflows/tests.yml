@@ -7,3 +7,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t shaderoute-worker worker
       - run: docker run --rm shaderoute-worker python -m pytest -q tests
+      - name: Test hosting guards without credentials
+        run: |
+          docker run --rm --volume "$PWD:/project:ro" \
+            shaderoute-worker python /project/scripts/test_hosting.py

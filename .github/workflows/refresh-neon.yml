@@ -1,9 +1,9 @@
-name: Hourly Neon refresh
+name: Three-hour Neon refresh
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 */3 * * *"
 
 permissions:
   contents: read
@@ -47,8 +47,35 @@ jobs:
           tar --extract --gzip --file shaderoute-model.tar.gz --directory data --no-same-owner
       - name: Build refresh worker
         run: docker build --tag shaderoute-worker worker
+      - name: Report standby readiness
+        env:
+          STANDBY_READY: ${{ vars.NEON_STANDBY_READY }}
+        run: |
+          if [ "$STANDBY_READY" != "true" ]; then
+            echo "::notice::Standby not provisioned; refreshing primary only. See docs/FAILOVER.md."
+          fi
       - name: Refresh weather and live exposure with mandatory TLS
         run: |
+          docker run --rm \
+            --env DB_HOST --env DB_PORT --env DB_NAME --env DB_USER --env DB_PASSWORD --env DB_SSLMODE \
+            --volume "$RUNNER_TEMP/model/data:/data" \
+            --volume "$GITHUB_WORKSPACE/config:/app/config:ro" \
+            shaderoute-worker python -m shaderoute.cli --refresh-only
+      - name: Refresh the provisioned standby with mandatory TLS
+        if: ${{ vars.NEON_STANDBY_READY == 'true' }}
+        env:
+          DB_HOST: ${{ secrets.NEON_STANDBY_DB_HOST }}
+          DB_PASSWORD: ${{ secrets.NEON_STANDBY_DB_PASSWORD }}
+          PRIMARY_DB_HOST: ${{ secrets.NEON_DB_HOST }}
+        run: |
+          test -n "$DB_HOST" && test -n "$DB_PASSWORD" || {
+            echo "::error::Standby marked ready but its restricted refresh credentials are missing."
+            exit 1
+          }
+          test "${DB_HOST/-pooler./.}" != "${PRIMARY_DB_HOST/-pooler./.}" || {
+            echo "::error::Standby must not use the primary endpoint."
+            exit 1
+          }
           docker run --rm \
             --env DB_HOST --env DB_PORT --env DB_NAME --env DB_USER --env DB_PASSWORD --env DB_SSLMODE \
             --volume "$RUNNER_TEMP/model/data:/data" \
@@ -68,5 +95,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: neon-public-replay
-          path: docs/screenshots/shaderoute-cloud-public-*.png
+          path: |
+            docs/screenshots/shaderoute-cloud-public-*.png
+            docs/screenshots/shaderoute-cloud-public-payload.json
           retention-days: 14

@@ -157,6 +157,8 @@ def validate_shape(dashboard):
     uid = dashboard["uid"]
     require(dashboard["timezone"] == "Asia/Kolkata", f"{uid}: wrong timezone")
     require(dashboard.get("refresh") in ("1h", "", False), f"{uid}: excessive refresh")
+    if uid == "shaderoute-public":
+        require(dashboard.get("refresh") == "", "Public auto-refresh must be OFF")
     panels = dashboard["panels"]
     ids = [panel["id"] for panel in panels]
     require(len(ids) == len(set(ids)), f"{uid}: duplicate panel IDs")

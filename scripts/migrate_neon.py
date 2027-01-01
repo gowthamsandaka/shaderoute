@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Copy the ShadeRoute database transactionally; run inside the worker container."""
 
+import argparse
 import hashlib
 import os
 from pathlib import Path
@@ -10,8 +11,6 @@ from urllib.parse import unquote, urlsplit
 
 import psycopg
 from psycopg import sql
-
-from shaderoute.db import connect
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLE_KEYS = {
@@ -31,10 +30,10 @@ NEON_HOSTS = {
 MUTABLE_TABLES = ("weather_hourly", "route_hour_summary", "point_shade", "sources", "pipeline_runs")
 
 
-def connection_details(uri):
+def connection_details(uri, allowed_hosts=None):
     parsed = urlsplit(uri)
     if (parsed.scheme not in ("postgres", "postgresql")
-            or parsed.hostname not in NEON_HOSTS
+            or parsed.hostname not in (NEON_HOSTS if allowed_hosts is None else allowed_hosts)
             or parsed.path != "/shaderoute" or not parsed.username
             or not parsed.password or "*" in parsed.password):
         raise ValueError("Expected the authorized Neon shaderoute connection, not another database")
@@ -89,16 +88,35 @@ def copy_database(source, target):
     return counts
 
 
-def save_role_passwords():
-    path = ROOT / ".env"
-    settings = dict(
+def read_settings():
+    return dict(
         (line.split("=", 1)[0], line.split("=", 1)[1].strip().strip("'\""))
-        for line in path.read_text().splitlines()
+        for line in (ROOT / ".env").read_text().splitlines()
         if "=" in line and not line.lstrip().startswith("#")
     )
+
+
+def standby_details(settings):
+    host = settings.get("NEON_STANDBY_HOST", "")
+    if not host.startswith("ep-") or not host.endswith(".neon.tech"):
+        raise ValueError("Set the verified personal shaderoute-standby endpoint in NEON_STANDBY_HOST")
+    details = connection_details(settings.get("NEON_STANDBY_DATABASE_URL", ""), {host})
+    if host.replace("-pooler.", ".") in {
+        name.replace("-pooler.", ".") for name in NEON_HOSTS
+    }:
+        raise ValueError("Standby must be a separate Neon project, not the production endpoint")
+    return details
+
+
+def save_role_passwords(standby=False):
+    path = ROOT / ".env"
+    settings = read_settings()
     connection_details(settings.get("NEON_DATABASE_URL", ""))
+    if standby:
+        standby_details(settings)
+    prefix = "NEON_STANDBY" if standby else "NEON"
     additions = []
-    for name in ("NEON_GRAFANA_PASSWORD", "NEON_REFRESH_PASSWORD"):
+    for name in (f"{prefix}_GRAFANA_PASSWORD", f"{prefix}_REFRESH_PASSWORD"):
         if not settings.get(name):
             settings[name] = secrets.token_urlsafe(32)
             additions.append(f"{name}={settings[name]}")
@@ -133,19 +151,37 @@ def grant_refresh(target):
 
 
 def main():
-    settings = save_role_passwords()
-    details = connection_details(settings.get("NEON_DATABASE_URL", ""))
-    with connect() as source, psycopg.connect(**details) as target:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--standby", action="store_true",
+                        help="Copy personal Neon production into a verified, empty standby")
+    args = parser.parse_args()
+    settings = save_role_passwords(args.standby)
+    primary = connection_details(settings.get("NEON_DATABASE_URL", ""))
+    details = standby_details(settings) if args.standby else primary
+    roles = {
+        "NEON_GRAFANA_PASSWORD": settings[
+            "NEON_STANDBY_GRAFANA_PASSWORD" if args.standby else "NEON_GRAFANA_PASSWORD"],
+        "NEON_REFRESH_PASSWORD": settings[
+            "NEON_STANDBY_REFRESH_PASSWORD" if args.standby else "NEON_REFRESH_PASSWORD"],
+    }
+    if args.standby:
+        source_connection = psycopg.connect(**primary)
+    else:
+        from shaderoute.db import connect
+        source_connection = connect()
+    with source_connection as source, psycopg.connect(**details) as target:
+        if args.standby and not source.pgconn.ssl_in_use:
+            raise ValueError("Neon source connection is not encrypted")
         if not target.pgconn.ssl_in_use:
             raise ValueError("Neon migration connection is not encrypted")
         if target.execute("SELECT current_database()").fetchone()[0] != "shaderoute":
             raise ValueError("Unexpected target database")
-        create_roles(target, settings)
+        create_roles(target, roles)
         counts = copy_database(source, target)
         grant_refresh(target)
     for role, name in (("shaderoute_reader", "NEON_GRAFANA_PASSWORD"),
                        ("shaderoute_refresh", "NEON_REFRESH_PASSWORD")):
-        with psycopg.connect(**{**details, "user": role, "password": settings[name]}) as reader:
+        with psycopg.connect(**{**details, "user": role, "password": roles[name]}) as reader:
             if reader.execute("SELECT count(*) FROM routes").fetchone()[0] != counts["routes"]:
                 raise ValueError(f"Hosted {role} readback mismatch")
             if reader.execute("SELECT has_table_privilege(current_user,'routes','INSERT')").fetchone()[0]:

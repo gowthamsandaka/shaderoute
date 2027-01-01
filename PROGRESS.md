@@ -1,5 +1,26 @@
 # Build progress
 
+## Current free-tier hardening request
+
+- [x] Personal Neon production compute changed from 0.25-2 CU to fixed 0.25 CU;
+  five-minute Free suspension preserved; setting read back.
+- [x] Actual console usage and SQL database size measured; 31-day normal/voting
+  compute/egress and storage-growth assumptions documented, including free-limit
+  failures under heavy voting traffic.
+- [x] Only ShadeRoute public share inventoried; auto-refresh OFF. All map samples
+  and tooltip fields retained, under-8-mm coordinate displacement, 9.93% smaller
+  JSON and about 33% smaller compressed query transfer.
+- [x] Three-hour refresh, six-hour data health and monthly activity workflows
+  implemented; manual dispatch retained. YAML/shell syntax passed.
+- [x] Eight mocked hosting guard regressions, actual primary preflight, all 1,583
+  Cloud queries/104 selections and signed-out desktop/mobile public test passed.
+- [ ] Standby needs owner-created personal Free project/private connection file.
+  Full-copy mode, gated dual refresh and failover runbook prepared; no drill claimed.
+- [ ] Fresh hosted automation runs and final publication still to be recorded.
+
+The sections below preserve earlier implementation/migration evidence; their
+hourly refresh and running-container references describe earlier stages.
+
 ## Phase 0 — Environment and access
 - [x] Ubuntu 22.04 WSL, Docker Engine 29.10.0, Compose 5.7.2.
 - [x] Docker runs in WSL; current Linux user is in the `docker` group. Docker Desktop distribution was not used.

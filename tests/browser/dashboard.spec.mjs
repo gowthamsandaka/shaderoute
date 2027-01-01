@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 
 const base = process.env.GRAFANA_TEST_URL ?? 'http://localhost:3300';
 const screenshots = new URL('../../docs/screenshots/', import.meta.url).pathname;
@@ -107,16 +107,40 @@ test('Cloud public replay displays every panel without an authenticated session'
   expect(url.origin).toBe('https://gowthamb1711.grafana.net');
   expect(url.pathname).toMatch(/^\/public-dashboards\/[a-f0-9]+$/);
   const queries = [];
+  const payloads = [];
+  let device = 'desktop';
+  const network = await page.context().newCDPSession(page);
+  const requests = new Map();
+  const transfers = [];
+  const aborted = [];
+  await network.send('Network.enable');
+  network.on('Network.responseReceived', event => requests.set(event.requestId, device));
+  network.on('Network.loadingFinished', event => transfers.push({
+    device: requests.get(event.requestId) ?? device,
+    bytes: event.encodedDataLength,
+  }));
+  network.on('Network.loadingFailed', event => aborted.push(event.errorText));
   page.on('response', response => {
     if (/\/api\/public\/dashboards\/.*\/query$/.test(new URL(response.url()).pathname)) {
+      const load = device;
       queries.push((async () => {
         expect(response.status()).toBe(200);
-        const results = Object.values((await response.json()).results);
+        const body = await response.body();
+        const results = Object.values(JSON.parse(body.toString()).results);
         expect(results.length).toBeGreaterThan(0);
         for (const result of results) {
           expect(result.error).toBeFalsy();
           expect(result.frames.some(frame => frame.data.values.some(column => column.length > 0))).toBeTruthy();
         }
+        const sizes = await response.request().sizes();
+        payloads.push({
+          device: load,
+          panel: Number(new URL(response.url()).pathname.split('/').at(-2)),
+          decodedBytes: body.length,
+          transferredBytes: sizes.responseBodySize,
+          rows: results.reduce((sum, result) => sum + result.frames.reduce(
+            (count, frame) => count + (frame.data.values[0]?.length ?? 0), 0), 0),
+        });
       })());
     }
   });
@@ -125,6 +149,7 @@ test('Cloud public replay displays every panel without an authenticated session'
   await mkdir(screenshots, { recursive: true });
   for (const mobile of [false, true]) {
     if (mobile) {
+      device = 'mobile';
       await page.setViewportSize({ width: 390, height: 844 });
       await page.reload({ waitUntil: 'networkidle' });
     }
@@ -134,9 +159,30 @@ test('Cloud public replay displays every panel without an authenticated session'
       path: `${screenshots}/shaderoute-cloud-public-${mobile ? 'mobile' : 'desktop'}.png`,
       fullPage: !mobile,
     });
+    await Promise.all(queries);
   }
   expect(queries.length).toBeGreaterThanOrEqual(26);
   await Promise.all(queries);
+  const report = {
+    measuredAt: new Date().toISOString(),
+    unit: 'bytes; query JSON separately; full HTTP transfer includes headers/assets/map tiles',
+    abortedRequests: aborted,
+    loads: ['desktop', 'mobile'].map(device => {
+      const panels = payloads.filter(item => item.device === device);
+      return {
+        device,
+        queries: panels.length,
+        decodedBytes: panels.reduce((sum, item) => sum + item.decodedBytes, 0),
+        transferredBytes: panels.reduce((sum, item) => sum + item.transferredBytes, 0),
+        fullHttpBytes: transfers.filter(item => item.device === device).reduce(
+          (sum, item) => sum + item.bytes, 0),
+        panels,
+      };
+    }),
+  };
+  await writeFile(`${screenshots}/shaderoute-cloud-public-payload.json`, JSON.stringify(report, null, 2) + '\n');
+  console.log('PUBLIC_PAYLOAD', JSON.stringify(report.loads.map(({ panels, ...load }) => load)));
+  await network.detach();
   const privateDashboard = await page.request.get(`${url.origin}/api/dashboards/uid/shaderoute-main`);
   expect([401, 403]).toContain(privateDashboard.status());
 });

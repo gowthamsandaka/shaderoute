@@ -71,14 +71,15 @@ Verified components:
   All eight tables passed exact count/content checks: 8 routes, 2,943 route
   points, 216 weather rows, 312 summaries, 114,777 point-shade rows, 4 sources,
   12 coverage metrics and 72 pipeline runs at migration time.
-  Neon runs PostgreSQL 18 and PostGIS 3.6.4; current database storage is about 41 MB.
+  Neon runs PostgreSQL 18 and PostGIS 3.6.4; database storage is about 41 MiB.
   It requires client-side TLS and creates separate reader and narrowly scoped
   refresh roles; the owner credential never goes to Grafana or CI.
-- [Hourly workflow](./.github/workflows/refresh-neon.yml): requests a run at minute
-  17 of each UTC hour, with concurrency control and a 20-minute timeout. It uses
+- [Three-hour workflow](./.github/workflows/refresh-neon.yml): requests a run at
+  `17 */3 * * *` UTC, with concurrency control and a 20-minute timeout. It uses
   `NEON_DB_HOST` and `NEON_DB_PASSWORD` GitHub secrets for `shaderoute_refresh`,
   mandatory TLS and the worker's `--refresh-only` mode. It is active on `main`;
-  minute 17 UTC is minute 47 IST. Every run also checks all public panels on
+  Scheduled IST times are 05:47, 08:47, 11:47, 14:47, 17:47, 20:47, 23:47 and 02:47.
+  Every run also checks all public panels on
   desktop/phone without login and retains screenshot artifacts for 14 days.
 - [Verified model artifact](https://github.com/gowthamsandaka/shaderoute/releases/tag/hosted-model-v1):
   eight public-data/model files, about 13 MB unpacked, with SHA-256 validation.
@@ -110,6 +111,35 @@ after prolonged repository inactivity. This can provide laptop-independent
 on-demand access within quotas, **not a guaranteed 24/7 SLA or zero cold starts**.
 Monitor compute/storage use and refresh failures; retained daily data grows over
 time and no automatic history deletion is configured. No paid upgrade is authorized.
+
+### Free-tier hardening
+
+Production compute is fixed at **0.25 CU** (previous range 0.25-2 CU), with Free's
+five-minute idle suspension unchanged. Console storage measured 75.07 MB on
+1 January 2027; SQL database size was 42,999,808 bytes. The public dashboard's
+auto-refresh is OFF. Its 2,943 map samples and all tooltip fields are retained;
+seven-decimal coordinates move points by less than 8 mm, reducing query JSON from
+437,501 to 394,040 bytes and compressed desktop transfer from 63,971 to 42,662 bytes.
+Charts/tables already aggregate the fixed replay; no visible rows were discarded.
+
+- [Six-hour health workflow](./.github/workflows/public-health.yml) checks the
+  actual anonymous datasource responses for all 13 query panels, not just HTML.
+- [Monthly keep-alive](./.github/workflows/monthly-keepalive.yml) commits only a
+  dated health outcome. It maintains activity even during a datasource outage,
+  then fails visibly. This mitigates inactivity disabling; it cannot guarantee
+  GitHub schedules never stop. Enable failed Actions email notifications in your
+  personal GitHub settings.
+- [Standby preparation and failover](./docs/FAILOVER.md) preserve the datasource
+  UID/public link. **Standby is not provisioned**: the owner must first create the
+  separate personal Free project and provide its private connection file.
+  Dual refresh is prepared but gated by `NEON_STANDBY_READY=true` after a verified
+  clone. It is not a working standby until that preparation/drill succeeds.
+
+See [measured payload, usage assumptions and limits](./docs/CLOUD_VALIDATION.md).
+Normal 20-visits/day planning is about 24.8 CU-hours and 1.08 GB egress/month.
+A seven-day voting period at 1,000 visits/day can exceed **5 GB/project egress**
+despite compute remaining below 100 CU-hours. Fixed compute and disabled refresh
+do not provide unlimited free traffic. No paid upgrade is permitted.
 
 ## Optional local development/backup in Ubuntu WSL
 

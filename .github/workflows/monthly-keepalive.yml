@@ -1,0 +1,55 @@
+name: Monthly schedule keep-alive
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "43 3 1 * *"
+permissions:
+  contents: write
+concurrency:
+  group: shaderoute-monthly-keepalive
+  cancel-in-progress: false
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify personal repository
+        run: |
+          test "$GITHUB_REPOSITORY" = "gowthamsandaka/shaderoute" || {
+            echo "::error::This automation is restricted to the personal ShadeRoute repository."
+            exit 1
+          }
+      - name: Check actual public data
+        id: health
+        continue-on-error: true
+        run: python3 scripts/check_public.py
+      - name: Record health outcome and keep schedules active even during an outage
+        env:
+          HEALTH_OUTCOME: ${{ steps.health.outcome }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+          Path("docs/last_healthcheck.md").write_text(
+              "# Last monthly health check\n\n"
+              f"UTC: {stamp}\n\n"
+              f"Public datasource health outcome: {os.environ['HEALTH_OUTCOME']}.\n"
+              "This small automated commit maintains repository activity.\n"
+          )
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- docs/last_healthcheck.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Record monthly ShadeRoute health check" \
+              -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+            git push origin HEAD:main
+          fi
+      - name: Fail visibly if the public health check failed
+        if: ${{ steps.health.outcome != 'success' }}
+        run: |
+          echo "::error::Public health failed. Activity commit was preserved; inspect the health step."
+          exit 1

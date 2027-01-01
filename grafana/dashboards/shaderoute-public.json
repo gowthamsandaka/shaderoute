@@ -159,7 +159,7 @@
           "config": {"showLegend": true, "style": {"color": {"field": "shaded", "fixed": "#FF9830"}, "size": {"fixed": 5, "min": 3, "max": 8}, "opacity": 0.85, "symbol": {"mode": "fixed", "fixed": "img/icons/marker/circle.svg"}}}
         }]
       },
-      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT p.lat AS latitude, p.lon AS longitude, ps.shaded::int AS shaded, CASE WHEN ps.shaded THEN 'Shade' ELSE 'Direct sun' END AS shade_state, r.name AS route, r.variant AS variant, r.trip_id AS trip, p.seq AS sample, '2026-05-21 · 12:00 IST' AS departure FROM route_points p JOIN point_shade ps ON ps.route_id = p.route_id AND ps.seq = p.seq JOIN routes r ON r.route_id = p.route_id WHERE ps.scenario = 'summer_replay' AND ps.date = DATE '2026-05-21' AND ps.hour_local = 12 ORDER BY r.trip_id, r.variant, p.seq"}]
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT round(p.lat::numeric, 7)::double precision AS latitude, round(p.lon::numeric, 7)::double precision AS longitude, ps.shaded::int AS shaded, CASE WHEN ps.shaded THEN 'Shade' ELSE 'Direct sun' END AS shade_state, r.name AS route, r.variant AS variant, r.trip_id AS trip, p.seq AS sample, '2026-05-21 · 12:00 IST' AS departure FROM route_points p JOIN point_shade ps ON ps.route_id = p.route_id AND ps.seq = p.seq JOIN routes r ON r.route_id = p.route_id WHERE ps.scenario = 'summer_replay' AND ps.date = DATE '2026-05-21' AND ps.hour_local = 12 ORDER BY r.trip_id, r.variant, p.seq LIMIT 10000"}]
     },
     {
       "id": 21, "type": "table", "title": "Every route at noon · length, shade and weather",

@@ -52,6 +52,9 @@ for name in ("shaderoute-main", "shaderoute-health", "shaderoute-public"):
     existing = api(f"/api/dashboards/uid/{name}")
     validator["require"](existing["meta"]["folderUid"] == "shaderoute",
                          "Refusing to overwrite a dashboard outside ShadeRoute")
+    if validator["canonical_dashboard"](existing["dashboard"]) == validator["canonical_dashboard"](dashboard):
+        print(f"PASS unchanged Cloud source parity: {name}")
+        continue
     api("/api/dashboards/db", {"dashboard": dashboard, "folderUid": "shaderoute", "overwrite": True})
     saved = api(f"/api/dashboards/uid/{name}")
     validator["require"](saved["meta"]["folderUid"] == "shaderoute", "Saved outside ShadeRoute")

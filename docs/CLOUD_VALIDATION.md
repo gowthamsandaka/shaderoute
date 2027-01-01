@@ -1,8 +1,136 @@
 # ShadeRoute Cloud acceptance
 
+## Free-tier hardening: 1 January 2027
+
+Access: normal personal Neon console UI and the explicitly authorized
+service-token Grafana HTTP API. No Grafana Cloud MCP connector was exposed;
+no employer context, credential transfer between clients or paid upgrade was used.
+
+### Compute and actual usage
+
+| Setting / meter | Before | After / latest observed |
+|---|---:|---:|
+| Production minimum | 0.25 CU | 0.25 CU |
+| Production maximum | 2 CU | 0.25 CU, fixed, saved and read back |
+| Idle suspension | 5 minutes | unchanged; mandatory on Free |
+| Compute used since Jan 1 | 0.15 CU-hours | **0.27 CU-hours** at 14:41 UTC / 20:11 IST |
+| Project storage | 75.04 MB | **75.07 MB** at the same console read |
+| History | 80.74 MB | 81.38 MB; separate console meter |
+| Network transfer | 35.51 MB | **38.57 MB** |
+
+SQL reported database size **42,999,808 bytes (41.01 MiB)**, point-shade relation
+size 25,542,656 bytes and 114,777 point-shade records. Project storage includes
+more than this one database. Provider meters can lag; history is not added to the
+database size as if it were another copy of the same measurement.
+
+[Neon pricing](https://neon.com/pricing), checked 1 January 2027, lists permanent
+Free: **100 CU-hours/project/month, 1 GB/project storage, 5 GB/project egress**,
+and 20 GB account storage. Free compute sleeps after five idle minutes.
+
+### Before/after public-load measurement
+
+The same signed-out Chromium test walked all 14 lazy panels, desktop then mobile.
+Thirteen datasource queries per load succeeded; no returned row or tooltip field
+was removed. Map coordinates are rounded to seven decimal degrees, with a measured
+maximum displacement **0.007644 m**. All 2,943 samples, both variants, shade states,
+trip/route names, sample numbers and departure metadata remain. Map SQL is capped
+at 10,000 rows; the health checker fails if the pinned 2,943 samples are not all
+present. Other panels already use scalar/grouped fixed-replay results: 1-row
+stats, four-trip tables, 13-hour charts, eight route rows and small source/coverage
+tables. Lossy point decimation or truncating attribution would change the display.
+Rendered map PNG dimensions also matched. Mean absolute RGB-channel difference
+was 0.00146 desktop / 0.00373 mobile on a 0-255 scale; changed-pixel fractions were
+0.303% / 0.770%, consistent with subpixel coordinate rounding rather than a
+different route/shade representation.
+
+| Complete load | Query JSON before -> after | Compressed query body before -> after | Full HTTP bytes before -> after |
+|---|---:|---:|---:|
+| Cold desktop | 437,501 -> 394,040 | 63,971 -> 42,662 | 5,333,957 -> 5,309,075 |
+| Warm mobile reload | 437,501 -> 394,040 | 64,053 -> 42,741 | 421,514 -> 209,873 |
+
+Query JSON decreased **9.93%**; compressed query transfer decreased **33.31%**
+desktop / **33.27%** mobile. Full HTTP includes headers, scripts and map tiles;
+cache/tile differences make those totals variable, so their whole difference is
+**not** attributed to SQL. Two non-query requests were aborted in each run;
+all datasource requests were 200 and all panels rendered. Browser compression is
+Grafana-to-viewer traffic, **not a direct measurement of Neon egress**.
+The current machine-readable report is
+[payload metrics](./screenshots/shaderoute-cloud-public-payload.json).
+An additional isolated, fresh PostgreSQL reader connection executed all 13 panel
+SQL queries: incoming network bytes were **518,999 before / 477,738 after**, with
+3,029 returned rows in both cases, taking 3.09 / 2.35 seconds. Counters included
+TLS/DNS/TCP overhead, not packet/protocol traces or credentials. This is a direct
+client fixture, not the exact Grafana driver's billed wire traffic; it supports
+the conservative planning allowance below and must not be confused with the
+33% browser-compression saving.
+
+### Monthly estimates: numbers and assumptions
+
+Planning assumptions, not billed measurements:
+
+- 31-day month, fixed 0.25 CU; no assumed shared Grafana query cache.
+- Normal traffic: 20 complete loads/day, with isolated bursts.
+- Each isolated visit, refresh or health check: one minute database activity plus
+  five minutes idle tail. Overlaps are ignored, conservatively for normal traffic.
+  Longer queries or different traffic patterns require revising these estimates.
+- Three-hour refresh: 248 runs/month, assumed **2,000,000 bytes Neon egress/run**.
+  Six-hour health: 124 runs, plus one monthly health check.
+- Database response budget per complete load/check: **2 x 394,040 = 788,080 bytes**.
+  This is a conservative PostgreSQL-wire allowance based on decoded JSON, not a
+  measured Grafana wire ratio (about 1.65x the direct-client fixture). GitHub model
+  downloads and Grafana/OSM assets are excluded.
+- Voting: seven continuously awake days at the stated traffic, plus 24 normal
+  days. Continuous activity is a worst-case compute assumption. Leaving an
+  auto-refresh-OFF tab open alone does not issue repeated datasource queries.
+- One-time clone, development/acceptance traffic and provider overhead are extra.
+  The observed 38.57 MB meter is reported separately, not hidden in the forecast.
+
+| Scenario | Loads/month | CU-hours/month | Estimated Neon egress/month | Free-limit assessment |
+|---|---:|---:|---:|---|
+| Normal, 20/day | 620 | 24.825 | 1.083 GB | below 100 CU-hours and 5 GB |
+| Voting week, 500/day | 3,980 | 61.225 | 3.731 GB | estimated below both, monitor headroom |
+| Voting week, 1,000/day | 7,480 | 61.225 | **6.489 GB** | **egress exceeds 5 GB** |
+| Voting week, 5,000/day | 35,480 | 61.225 | **28.556 GB** | far beyond free egress |
+
+Normal compute: `(20+8+4) x 6/60 x 0.25 x 31 + 6/60 x 0.25`.
+Voting compute: `7 x 24 x 0.25 + 24 x 32 x 6/60 x 0.25 + 6/60 x 0.25`.
+Egress: `loads x 788,080 + 248 x 2,000,000 + 125 x 788,080` bytes.
+Continuously awake for all 31 days would cost **186 CU-hours**, exceeding Free;
+100 CU-hours at 0.25 CU allow 400 awake hours, not an always-warm month.
+
+Using current relation bytes/row, 38,259 new point-shade rows/day imply about
+**8.51 MB/day** or **264 MB/month**, before other tables, indexes/bloat changes,
+vacuum and history behavior. Project storage would be roughly 339 MB after a
+month if this simple model holds, comfortably below 1 GB but not a guarantee.
+Inspect the Neon meters regularly; do not silently delete historical/replay data.
+A standby has separate project quotas but is not load balancing or unlimited
+capacity. Heavy voting traffic must be budgeted; no upgrade is authorized.
+
+### Automation and acceptance
+
+- Refresh changed to `17 */3 * * *` UTC; manual dispatch retained.
+- Six-hour public health is `37 */6 * * *` UTC. It checks actual data in all
+  13 query panels and rejects empty/error responses or public auto-refresh drift.
+- Monthly activity commit is `43 3 1 * *` UTC; only the dated health-outcome file
+  is committed. An unhealthy check still preserves activity, then fails visibly.
+  Email delivery requires personal GitHub failed Actions notification preferences.
+- **Standby blocked on owner project creation/private connection file.** Full-copy
+  mode, restricted roles, dual-refresh gate and [failover runbook](./FAILOVER.md)
+  are prepared. No full standby copy or timed failover drill is claimed.
+- Eight focused mocked hosting regressions passed; primary reader/TLS/data/role
+  preflight passed against actual Neon without a write. Neon pooled connections
+  reject startup `statement_timeout` options; the corrected preflight sets a
+  transaction-local timeout after connecting.
+- All **1,583 Cloud panel queries**, **104 main selections**, canonical source
+  parity and the signed-out desktop/mobile public test passed after hardening.
+  All five local application containers remained stopped, volumes preserved.
+- Fresh hosted workflow/CI results will be recorded after dispatch.
+
+## Original Neon migration acceptance (historical)
+
 Verified 1 January 2027 UTC, using only the personal stack
 https://gowthamb1711.grafana.net and its service-account-authenticated HTTP API.
-Latest datasource/share and stopped-stack readback: 12:57 UTC (18:27 IST).
+Original datasource/share and stopped-stack readback: 12:57 UTC (18:27 IST).
 
 This report verifies the active **Neon** connection. All five laptop application
 services were stopped for the Cloud API and GitHub-hosted public-browser proof.

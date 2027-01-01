@@ -1,5 +1,6 @@
 .env
 neon-connection.env
+neon-standby-connection.env
 __pycache__/
 *.py[cod]
 .pytest_cache/

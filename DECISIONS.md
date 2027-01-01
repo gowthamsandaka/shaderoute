@@ -1,5 +1,26 @@
 # Decisions and verified constraints
 
+## Current free-tier hardening
+
+- Fixed production compute at 0.25 CU, preserving mandatory Free scale-to-zero.
+  This caps size, not monthly awake-time consumption or free egress.
+- Preserve every five-metre route sample and tooltip. Seven-decimal coordinates
+  change location by less than 8 mm; no lossy coarse shade aggregation is used.
+- Change hosted refresh to three-hourly and add six-hour actual public-data checks.
+  A monthly health-outcome commit mitigates inactivity disabling even during an
+  outage; failed health still fails visibly. No absolute scheduler guarantee.
+- The owner reserves creation of the separate personal Free standby project.
+  Prepare consistent full-copy and explicit failover, never pretend a gated
+  refresh step is a provisioned standby. No automatic failover or destructive sync.
+- Standby reader credentials stay in ignored `.env`; only its restricted refresh
+  host/password may enter GitHub secrets after validation. Never use owner
+  credentials as a failover fallback; preserve the existing datasource UID/share.
+- Plan traffic against 5 GB/project egress as well as 100 CU-hours/project.
+  At 1,000 visits/day during seven voting days, estimated monthly egress exceeds
+  Free. No paid upgrade, quota bypass or unlimited-free-traffic claim is authorized.
+
+## Earlier build and migration evidence
+
 - Project data/code live in `/home/sandakag/projects/shaderoute` in Ubuntu 22.04 WSL, never `/mnt/c`.
 - Docker Engine runs inside Ubuntu WSL (Snap Docker Engine 29.10.0, Docker Compose 5.7.2). Docker Desktop is not used. The Linux user belongs to the `docker` group.
 - Native WSL `gh` is unauthenticated. The existing `gh.exe` account was verified as `gowthamsandaka` through WSL interoperability. Linux Git used its standard credential helper to publish the personal repository; no authentication files/tokens were copied into WSL.
