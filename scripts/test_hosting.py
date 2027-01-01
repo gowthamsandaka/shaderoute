@@ -2,18 +2,40 @@
 """Focused hosting regressions; run in the existing worker image with /project mounted."""
 
 import json
+import os
 from pathlib import Path
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
-from check_public import result_rows
+from check_public import BODY, PUBLIC_PATH, check, request, result_rows
 from failover_neon import BASE, UnknownWriteError, api, change
 from migrate_neon import NEON_HOSTS, standby_details
 from validate_dashboards import validate_shape
 
 
 class HostingTests(unittest.TestCase):
+    def test_public_critical_panels_cannot_be_replaced_by_other_populated_panels(self):
+        path = Path(__file__).resolve().parents[1] / "grafana/dashboards/shaderoute-public.json"
+        for panel_id in (20, 11, 2, 3):
+            dashboard = json.loads(path.read_text())
+            next(panel for panel in dashboard["panels"] if panel["id"] == panel_id)["id"] = 99
+            with self.subTest(panel_id=panel_id):
+                with patch("check_public.request", return_value={"dashboard": dashboard}) as public:
+                    with self.assertRaisesRegex(ValueError, "map, hero chart"):
+                        check()
+                    public.assert_called_once_with(PUBLIC_PATH)
+
+    def test_public_queries_do_not_send_available_service_credentials(self):
+        with patch.dict(os.environ, {"GRAFANA_CLOUD_TOKEN": "test-private-token"}):
+            with patch("check_public.urlopen") as opened:
+                opened.return_value.__enter__.return_value.read.return_value = b"{}"
+                request(f"{PUBLIC_PATH}/panels/20/query", BODY)
+                req = opened.call_args.args[0]
+                self.assertFalse(req.has_header("Authorization"))
+                self.assertFalse(req.has_header("Cookie"))
+                self.assertEqual(json.loads(req.data), BODY)
+
     def test_switch_uses_reader_secret_and_reads_back_unknown_writes_without_replay(self):
         host = next(iter(NEON_HOSTS))
         settings = {

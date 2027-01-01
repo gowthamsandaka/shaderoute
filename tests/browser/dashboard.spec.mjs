@@ -106,6 +106,22 @@ test('Cloud public replay displays every panel without an authenticated session'
   const url = new URL(process.env.GRAFANA_PUBLIC_URL);
   expect(url.origin).toBe('https://gowthamb1711.grafana.net');
   expect(url.pathname).toMatch(/^\/public-dashboards\/[a-f0-9]+$/);
+  expect(await page.context().cookies(url.origin)).toEqual([]);
+  const metadata = await page.request.get(
+    `${url.origin}/api/public/dashboards/${url.pathname.split('/').at(-1)}`);
+  expect(metadata.status()).toBe(200);
+  const { dashboard } = await metadata.json();
+  expect(dashboard.uid).toBe('shaderoute-public');
+  expect(dashboard.refresh).toBe('');
+  const requiredPanels = [
+    [20, 'main map', 'geomap'],
+    [11, 'hero chart', 'barchart'],
+    [2, 'departure recommendation', 'table'],
+    [3, 'noon route recommendation', 'table'],
+  ];
+  for (const [id, name, type] of requiredPanels) {
+    expect(dashboard.panels.find(panel => panel.id === id)?.type, name).toBe(type);
+  }
   const queries = [];
   const payloads = [];
   let device = 'desktop';
@@ -124,6 +140,8 @@ test('Cloud public replay displays every panel without an authenticated session'
     if (/\/api\/public\/dashboards\/.*\/query$/.test(new URL(response.url()).pathname)) {
       const load = device;
       queries.push((async () => {
+        const headers = await response.request().allHeaders();
+        expect(headers.authorization).toBeUndefined();
         expect(response.status()).toBe(200);
         const body = await response.body();
         const results = Object.values(JSON.parse(body.toString()).results);
@@ -163,6 +181,16 @@ test('Cloud public replay displays every panel without an authenticated session'
   }
   expect(queries.length).toBeGreaterThanOrEqual(26);
   await Promise.all(queries);
+  for (const device of ['desktop', 'mobile']) {
+    const critical = requiredPanels.map(([id, name]) => {
+      const panel = payloads.find(item => item.device === device && item.panel === id);
+      expect(panel, `${device}: ${name} must return public data`).toBeDefined();
+      expect(panel.rows, `${device}: ${name}`).toBeGreaterThan(0);
+      if (id === 20) expect(panel.rows).toBe(2943);
+      return { panel: id, name, rows: panel.rows };
+    });
+    console.log('PUBLIC_CRITICAL', JSON.stringify({ device, panels: critical }));
+  }
   const report = {
     measuredAt: new Date().toISOString(),
     unit: 'bytes; query JSON separately; full HTTP transfer includes headers/assets/map tiles',

@@ -123,7 +123,10 @@ seven-decimal coordinates move points by less than 8 mm, reducing query JSON fro
 Charts/tables already aggregate the fixed replay; no visible rows were discarded.
 
 - [Six-hour health workflow](./.github/workflows/public-health.yml) checks the
-  actual anonymous datasource responses for all 13 query panels, not just HTML.
+  real public page in fresh signed-out desktop/mobile browsers, without a
+  Grafana service token. All 13 query panels must return data and render; the
+  main map, hero chart and both recommendation tables are explicitly required.
+  Screenshots and failure results are uploaded for inspection.
 - [Monthly keep-alive](./.github/workflows/monthly-keepalive.yml) commits only a
   dated health outcome. It maintains activity even during a datasource outage,
   then fails visibly. This mitigates inactivity disabling; it cannot guarantee
@@ -136,7 +139,8 @@ Charts/tables already aggregate the fixed replay; no visible rows were discarded
   clone. It is not a working standby until that preparation/drill succeeds.
 
 See [measured payload, usage assumptions and limits](./docs/CLOUD_VALIDATION.md).
-Normal 20-visits/day planning is about 24.8 CU-hours and 1.08 GB egress/month.
+Normal 20-visits/day planning is about 24.8 CU-hours and 1.18 GB egress/month,
+including all health/keep-alive wake cycles and both browser loads per health run.
 A seven-day voting period at 1,000 visits/day can exceed **5 GB/project egress**
 despite compute remaining below 100 CU-hours. Fixed compute and disabled refresh
 do not provide unlimited free traffic. No paid upgrade is permitted.

@@ -53,6 +53,10 @@ def check():
         raise ValueError("Wrong public dashboard or automatic refresh is enabled")
     if len(dashboard["panels"]) != 14:
         raise ValueError("Expected all 14 public panels")
+    required = {20: "geomap", 11: "barchart", 2: "table", 3: "table"}
+    panel_types = {panel["id"]: panel["type"] for panel in dashboard["panels"]}
+    if any(panel_types.get(panel_id) != kind for panel_id, kind in required.items()):
+        raise ValueError("Public map, hero chart and both recommendation panels must be present")
     checked = 0
     for panel in dashboard["panels"]:
         if panel["type"] == "text":

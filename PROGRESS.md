@@ -2,6 +2,11 @@
 
 ## Current free-tier hardening request
 
+- [x] Follow-up items 8/9: explicit health/keep-alive CU wake breakdown and revised
+  egress for two anonymous browser loads per six-hour run. Fresh local desktop/
+  mobile acceptance passed: map 2,943 rows, hero 13, both recommendations 4 each.
+  Ten hosting regressions and workflow syntax passed; no login/service token.
+
 - [x] Personal Neon production compute changed from 0.25-2 CU to fixed 0.25 CU;
   five-minute Free suspension preserved; setting read back.
 - [x] Actual console usage and SQL database size measured; 31-day normal/voting

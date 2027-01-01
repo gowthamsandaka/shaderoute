@@ -74,7 +74,11 @@ Planning assumptions, not billed measurements:
   five minutes idle tail. Overlaps are ignored, conservatively for normal traffic.
   Longer queries or different traffic patterns require revising these estimates.
 - Three-hour refresh: 248 runs/month, assumed **2,000,000 bytes Neon egress/run**.
-  Six-hour health: 124 runs, plus one monthly health check.
+  Six-hour health: 124 runs, plus one monthly keep-alive health check. Every
+  isolated run is charged a wake cycle, including the five-minute idle tail.
+  The six-hour workflow now visits the real anonymous desktop/mobile page:
+  **two complete datasource loads/run**. Monthly keep-alive uses one anonymous
+  public API load, so scheduled health traffic totals **249 loads/month**.
 - Database response budget per complete load/check: **2 x 394,040 = 788,080 bytes**.
   This is a conservative PostgreSQL-wire allowance based on decoded JSON, not a
   measured Grafana wire ratio (about 1.65x the direct-client fixture). GitHub model
@@ -87,14 +91,32 @@ Planning assumptions, not billed measurements:
 
 | Scenario | Loads/month | CU-hours/month | Estimated Neon egress/month | Free-limit assessment |
 |---|---:|---:|---:|---|
-| Normal, 20/day | 620 | 24.825 | 1.083 GB | below 100 CU-hours and 5 GB |
-| Voting week, 500/day | 3,980 | 61.225 | 3.731 GB | estimated below both, monitor headroom |
-| Voting week, 1,000/day | 7,480 | 61.225 | **6.489 GB** | **egress exceeds 5 GB** |
-| Voting week, 5,000/day | 35,480 | 61.225 | **28.556 GB** | far beyond free egress |
+| Normal, 20/day | 620 | 24.825 | 1.181 GB | below 100 CU-hours and 5 GB |
+| Voting week, 500/day | 3,980 | 61.225 | 3.829 GB | estimated below both, monitor headroom |
+| Voting week, 1,000/day | 7,480 | 61.225 | **6.587 GB** | **egress exceeds 5 GB** |
+| Voting week, 5,000/day | 35,480 | 61.225 | **28.653 GB** | far beyond free egress |
+
+Normal-month CU breakdown: each wake cycle is `6/60 x 0.25 = 0.025 CU-hours`.
+
+| Wake source | Runs / visits | CU-hours/month |
+|---|---:|---:|
+| Anonymous visitor loads | 620 | 15.500 |
+| Three-hour refresh | 248 | 6.200 |
+| Six-hour health, desktop and mobile in the same run | 124 | **3.100** |
+| Monthly keep-alive health | 1 | **0.025** |
+| Total | 993 wake cycles | **24.825** |
+
+The two browser loads in one health run share one continuous wake cycle, not
+two five-minute idle tails. One minute of actual query activity per run remains
+a planning assumption; package/image setup does not query Neon. Longer query
+activity must increase the estimate. During the assumed continuously awake
+voting week, health/refresh activity is included in its 42 CU-hours, not omitted
+or double-counted. On the 24 normal days, health adds 2.4 CU-hours; the monthly
+keep-alive adds another 0.025. All ad-hoc/manual reruns are additional traffic.
 
 Normal compute: `(20+8+4) x 6/60 x 0.25 x 31 + 6/60 x 0.25`.
 Voting compute: `7 x 24 x 0.25 + 24 x 32 x 6/60 x 0.25 + 6/60 x 0.25`.
-Egress: `loads x 788,080 + 248 x 2,000,000 + 125 x 788,080` bytes.
+Egress: `loads x 788,080 + 248 x 2,000,000 + 249 x 788,080` bytes.
 Continuously awake for all 31 days would cost **186 CU-hours**, exceeding Free;
 100 CU-hours at 0.25 CU allow 400 awake hours, not an always-warm month.
 
@@ -110,7 +132,13 @@ capacity. Heavy voting traffic must be budgeted; no upgrade is authorized.
 
 - Refresh changed to `17 */3 * * *` UTC; manual dispatch retained.
 - Six-hour public health is `37 */6 * * *` UTC. It checks actual data in all
-  13 query panels and rejects empty/error responses or public auto-refresh drift.
+  13 query panels by opening the real public share in a fresh signed-out browser,
+  on desktop and mobile. It explicitly checks the main map (panel 20, all 2,943
+  rows), hero chart (11) and both recommendation tables (2 and 3). No Grafana
+  service token is provided; query Authorization headers must be absent, the
+  browser starts without cookies, and the private main dashboard must remain
+  inaccessible. Public metadata must show auto-refresh OFF; every lazy panel
+  must render without "No data". Screenshots/results are saved even on failure.
 - Monthly activity commit is `43 3 1 * *` UTC; only the dated health-outcome file
   is committed. An unhealthy check still preserves activity, then fails visibly.
   Email delivery requires personal GitHub failed Actions notification preferences.
@@ -143,6 +171,19 @@ capacity. Heavy voting traffic must be budgeted; no upgrade is authorized.
   60-day inactivity rule; GitHub scheduling and email delivery are not guaranteed.
   The owner-created standby project/private file remains absent, so full standby
   acceptance is explicitly incomplete.
+
+### Follow-up items 8 and 9: anonymous browser health
+
+Local validation passed with exit code 0: existing Node 26.13.1, Docker daemon
+29.10.0 and cached Playwright 1.66.1 Chromium. The modified existing public test
+passed in 21.7 seconds, visiting both desktop and mobile with a fresh browser,
+no Authorization headers and private-main access denied. Each viewport returned:
+main map 2,943 rows, hero chart 13, departure recommendation 4 and noon route
+recommendation 4. All 14 panels rendered, with 13 populated queries per load.
+The entire browser test took less than the one-minute query-activity allowance.
+Ten hosting guard tests and workflow YAML/shell syntax passed with exit code 0.
+Browser screenshots/results were isolated in a transient container; no local
+application service was started and no existing measurement PNG was overwritten.
 
 ## Original Neon migration acceptance (historical)
 
