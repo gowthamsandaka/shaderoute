@@ -203,3 +203,37 @@ These are verified manual runs of the existing scheduled workflows, not claims
 of observing a future scheduled firing or receiving a notification email.
 All validation commands exited zero. Existing third-party deprecation warnings
 are unchanged; no unrelated package/action upgrade was made.
+
+## Expanded award presentation
+
+The 29-panel public story now also contains:
+
+- **Should I walk now?**: a colored, SQL-computed verdict with thresholds
+  documented in `DECISIONS.md`.
+- **Evidence tiles**: modeled feels-like, unavailable UV, noon sun elevation
+  and direct-sun avoided.
+- **Shade evidence ring**: shade versus direct sun for the highest-saving route.
+- **Walk replay**: native 13-hour fastest/shade sun-minute series.
+- **Shade clusters**: contiguous noon shade segments, explicitly not a named
+  tree/building attribution.
+- **Plant Here**: longest unshaded stretches and estimated shade minutes.
+- **Shadow Clock**: native 13-hour shade/direct-sun stacked bar.
+- **Watch shade move**: the project's 08:00, noon and 16:00 PNG masks.
+- **Science**: sunrise/sunset, day length, model azimuth/elevation and shadow length.
+- **Satellite**: Esri World Imagery beneath the own model points.
+- **Proof on the street**: owner-photo placeholder and `docs/photos/` naming guide.
+- **Grafana Pages**: unavailable from this personal stack; the public dashboard
+  is the judges' link.
+
+The personal stack does not expose Apache ECharts or Grafana Pages. Native
+panels are used instead of installing an unverified plugin. The NASA GIBS
+MODIS 8-day land-surface-temperature tile was verified as HTTP 200 and openly
+available, but it is 1 km imagery and was not integrated as street heat. Esri
+World Imagery loads on the public page and is marked as imagery, not a licensed
+street-temperature dataset.
+
+The expanded browser test returned 23 public datasource query responses per
+viewport (one response can contain multiple frames). Desktop and mobile payload:
+635,299 decoded bytes/load, 103,986 compressed desktop / 103,987 compressed
+mobile response bytes, and 2943 map samples in both main and satellite views.
+Full HTTP totals include scripts, assets and tiles and remain variable.

@@ -51,8 +51,8 @@ def check():
     dashboard = request(PUBLIC_PATH)["dashboard"]
     if dashboard["uid"] != "shaderoute-public" or dashboard["refresh"] != "":
         raise ValueError("Wrong public dashboard or automatic refresh is enabled")
-    if len(dashboard["panels"]) != 14:
-        raise ValueError("Expected all 14 public panels")
+    if len(dashboard["panels"]) != 29:
+        raise ValueError("Expected all 29 public panels")
     required = {20: "geomap", 11: "barchart", 2: "table", 3: "table"}
     panel_types = {panel["id"]: panel["type"] for panel in dashboard["panels"]}
     if any(panel_types.get(panel_id) != kind for panel_id, kind in required.items()):
@@ -66,9 +66,9 @@ def check():
             raise ValueError("Public map must retain all 2943 pinned model samples")
         print(f"PASS public panel {panel['id']}: {rows} rows")
         checked += 1
-    if checked != 12:
-        raise ValueError("Expected 12 populated query panels")
-    print("PASS public datasource: 12/12 populated query panels; auto-refresh OFF")
+    if checked != 23:
+        raise ValueError("Expected 23 populated query panels")
+    print("PASS public datasource: 23/23 populated query panels; auto-refresh OFF")
 
 
 if __name__ == "__main__":

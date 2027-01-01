@@ -138,6 +138,13 @@ test('Cloud public replay displays every panel without an authenticated session'
     [11, 'hero chart', 'barchart'],
     [2, 'departure recommendation', 'table'],
     [3, 'noon route recommendation', 'table'],
+    [25, 'Should I walk now', 'stat'],
+    [30, 'shade evidence', 'piechart'],
+    [31, 'walk replay', 'timeseries'],
+    [32, 'shade clusters', 'table'],
+    [33, 'plant here', 'table'],
+    [34, 'shadow clock', 'barchart'],
+    [38, 'satellite view', 'geomap'],
   ];
   for (const [id, name, type] of requiredPanels) {
     expect(dashboard.panels.find(panel => panel.id === id)?.type, name).toBe(type);
@@ -196,7 +203,7 @@ test('Cloud public replay displays every panel without an authenticated session'
       await page.setViewportSize({ width: 390, height: 844 });
       await page.reload({ waitUntil: 'networkidle' });
     }
-    await loadAllPanels(page, 14);
+    await loadAllPanels(page, 29);
     const questionPanel = page.getByRole('region').filter({
       has: page.getByRole('heading', { name: 'Your walk, less sun', exact: true }),
     });
@@ -206,11 +213,9 @@ test('Cloud public replay displays every panel without an authenticated session'
     const question = questionBody.getByText(
       'Which street keeps you out of the sun — and when should you leave?', { exact: true });
     await expect(question).toBeVisible();
-    const position = async id => page.getByRole('region').filter({
-      has: page.getByRole('heading', { name: dashboard.panels.find(panel => panel.id === id).title, exact: true }),
-    }).boundingBox();
-    const order = await Promise.all([1, 5, 20, 4, 3, 2, 11, 12, 13, 14, 21, 24, 22, 23].map(position));
-    expect(order.every((box, index) => box && (index === 0 || box.y > order[index - 1].y))).toBeTruthy();
+    const storyOrder = [1, 25, 5, 30, 20, 31, 32, 33, 34, 2, 3, 11, 12, 13, 14, 35, 36, 38, 37, 24, 22, 23, 21, 39]
+      .map(id => dashboard.panels.find(panel => panel.id === id).gridPos.y);
+    expect(storyOrder.every((y, index) => index === 0 || y >= storyOrder[index - 1])).toBeTruthy();
     if (!mobile) {
       for (const id of [2, 3, 21, 22, 23]) {
         const panel = dashboard.panels.find(panel => panel.id === id);

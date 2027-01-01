@@ -162,7 +162,7 @@ def validate_shape(dashboard):
     panels = dashboard["panels"]
     ids = [panel["id"] for panel in panels]
     require(len(ids) == len(set(ids)), f"{uid}: duplicate panel IDs")
-    allowed = {"stat", "table", "barchart", "geomap", "text"}
+    allowed = {"stat", "table", "barchart", "bargauge", "timeseries", "piechart", "geomap", "text"}
     for panel in panels:
         label = f"{uid}/{panel['id']}"
         require(panel["type"] in allowed, f"{label}: unsupported/custom plugin")
@@ -180,39 +180,44 @@ def validate_shape(dashboard):
             require("$__" not in sql, f"{label}: time macros would exclude replay")
         if panel["type"] == "geomap":
             options = panel["options"]
-            require(options["basemap"]["type"] == ("carto" if uid == "shaderoute-public" else "osm-standard"),
+            basemap_type = options["basemap"]["type"]
+            require(basemap_type in (("carto", "esri") if uid == "shaderoute-public" else ("osm-standard",)),
                     f"{label}: unexpected basemap")
-            if uid == "shaderoute-public":
+            if uid == "shaderoute-public" and basemap_type == "carto":
                 require(options["basemap"]["config"] == {"theme": "light", "showLabels": False},
                         f"{label}: public basemap must omit POI labels")
                 require(len(options["layers"]) == 4
                         and {layer["filterData"]["options"] for layer in options["layers"]} == {"A", "B", "C", "D"},
                         f"{label}: four independently identified walk layers required")
+                require("© OpenStreetMap contributors" in options["layers"][0]["name"],
+                        f"{label}: map credit is hidden behind the collapsed attribution control")
+            if uid == "shaderoute-public" and basemap_type == "esri":
+                require("arcgisonline.com" in options["basemap"]["config"]["url"],
+                        f"{label}: satellite basemap URL is not Esri World Imagery")
             require(options["controls"]["showAttribution"], f"{label}: hidden attribution")
             require(options["view"]["id"] == "fit", f"{label}: does not fit selected routes")
             layer = options["layers"][0]
-            require("© OpenStreetMap contributors" in layer["name"],
-                    f"{label}: map credit is hidden behind the collapsed attribution control")
             require(layer["location"] == {
                 "mode": "coords", "latitude": "latitude", "longitude": "longitude"
             }, f"{label}: incorrect location fields")
-            require(layer["config"]["style"]["color"]["field"] == "shaded",
-                    f"{label}: map color does not select shaded field")
-            overrides = panel["fieldConfig"]["overrides"]
-            shade = next(o for o in overrides if o["matcher"] == {
-                "id": "byName", "options": "shaded"
-            })
-            props = {p["id"]: p["value"] for p in shade["properties"]}
-            require(props["color"]["mode"] == "fixed", f"{label}: map color must be fixed")
-            require(props["thresholds"] == {
-                "mode": "absolute",
-                "steps": [{"color": COLORS["0"]}, {"color": COLORS["1"], "value": 1}],
-            }, f"{label}: map legend uses unrelated default thresholds instead of shade 0/1")
-            mapping = props["mappings"][0]
-            require(mapping["type"] == "value", f"{label}: not a numeric value mapping")
-            for value, color in COLORS.items():
-                require(mapping["options"][value]["color"] == color,
-                        f"{label}: incorrect shade/sun color")
+            if basemap_type == "carto":
+                require(layer["config"]["style"]["color"]["field"] == "shaded",
+                        f"{label}: map color does not select shaded field")
+                overrides = panel["fieldConfig"]["overrides"]
+                shade = next(o for o in overrides if o["matcher"] == {
+                    "id": "byName", "options": "shaded"
+                })
+                props = {p["id"]: p["value"] for p in shade["properties"]}
+                require(props["color"]["mode"] == "fixed", f"{label}: map color must be fixed")
+                require(props["thresholds"] == {
+                    "mode": "absolute",
+                    "steps": [{"color": COLORS["0"]}, {"color": COLORS["1"], "value": 1}],
+                }, f"{label}: map legend uses unrelated default thresholds instead of shade 0/1")
+                mapping = props["mappings"][0]
+                require(mapping["type"] == "value", f"{label}: not a numeric value mapping")
+                for value, color in COLORS.items():
+                    require(mapping["options"][value]["color"] == color,
+                            f"{label}: incorrect shade/sun color")
         if panel["type"] == "barchart":
             require(panel["options"]["xField"] == "Departure (IST)", f"{label}: no hour axis")
             require(45 <= abs(panel["options"].get("xTickLabelRotation", 0)) <= 90
@@ -223,8 +228,9 @@ def validate_shape(dashboard):
                     f"{label}: categorical replay hero must not use time-series frames")
             require(not panel["fieldConfig"]["defaults"].get("custom", {}).get("hideFrom", {}).get("viz"),
                     f"{label}: hero series are hidden")
-            for field in (CHART_FIELDS[:2] if uid == "shaderoute-public" else CHART_FIELDS):
-                require(field in panel["targets"][0]["rawSql"], f"{label}: missing {field}")
+            if panel["id"] != 34:
+                for field in (CHART_FIELDS[:2] if uid == "shaderoute-public" else CHART_FIELDS):
+                    require(field in panel["targets"][0]["rawSql"], f"{label}: missing {field}")
             for override in panel["fieldConfig"]["overrides"]:
                 require(not any(prop["id"] == "custom.hideFrom" and prop["value"].get("viz")
                                 for prop in override["properties"]),
@@ -301,19 +307,23 @@ def validate_rows(panel, rows, context):
         require(all(v is not None for v in rows[0].values()), f"Null decision stat: {label}")
         validate_stat_renderer(panel, rows[0])
     if panel["type"] == "barchart":
-        fields = CHART_FIELDS if CHART_FIELDS[2] in panel["targets"][0]["rawSql"] else CHART_FIELDS[:2]
-        require(all(set(row) == {"Departure (IST)", *fields} for row in rows),
-                f"Hero must use categorical hours, not archived timestamp fields: {label}")
-        require(len(rows) == 13, f"Expected 13 departure hours: {label}")
-        require([r["Departure (IST)"] for r in rows] == [f"{h:02d}:00" for h in range(6, 19)],
-                f"Missing/unsorted departure hours: {label}")
-        for row in rows:
-            require(all(isinstance(row[f], (int, float)) for f in fields),
-                    f"Missing variant/metric: {label}")
-            if len(fields) == 4:
-                require(row[CHART_FIELDS[2]] <= row[CHART_FIELDS[0]] + 0.01
-                        and row[CHART_FIELDS[3]] <= row[CHART_FIELDS[1]] + 0.01,
-                        f"Hot sun exceeds direct sun: {label}")
+        if panel["id"] == 34:
+            require(all(set(row) == {"Departure (IST)", "Shade %", "Direct sun %"} for row in rows),
+                    f"Shadow clock must use shade/direct percentages: {label}")
+        else:
+            fields = CHART_FIELDS if CHART_FIELDS[2] in panel["targets"][0]["rawSql"] else CHART_FIELDS[:2]
+            require(all(set(row) == {"Departure (IST)", *fields} for row in rows),
+                    f"Hero must use categorical hours, not archived timestamp fields: {label}")
+            require(len(rows) == 13, f"Expected 13 departure hours: {label}")
+            require([r["Departure (IST)"] for r in rows] == [f"{h:02d}:00" for h in range(6, 19)],
+                    f"Missing/unsorted departure hours: {label}")
+            for row in rows:
+                require(all(isinstance(row[f], (int, float)) for f in fields),
+                        f"Missing variant/metric: {label}")
+                if len(fields) == 4:
+                    require(row[CHART_FIELDS[2]] <= row[CHART_FIELDS[0]] + 0.01
+                            and row[CHART_FIELDS[3]] <= row[CHART_FIELDS[1]] + 0.01,
+                            f"Hot sun exceeds direct sun: {label}")
     if "Best (IST)" in rows[0]:
         require(len(rows) == 4, f"Expected four practical walking decisions: {label}")
         for row in rows:
@@ -322,7 +332,7 @@ def validate_rows(panel, rows, context):
                     f"Practical recommendation includes twilight hours: {label}")
             require(row["Best sun min"] <= row["Avoid sun min"],
                     f"Best exposure exceeds worst exposure: {label}")
-    if panel["type"] == "geomap":
+    if panel["type"] == "geomap" and panel["id"] == 20:
         require({r["variant"] for r in rows} == {"fastest", "shade"},
                 f"Map does not contain both variants: {label}")
         for row in rows:
@@ -567,7 +577,7 @@ def main():
     validate_canonicalization(dashboards[0])
     validate_frontend_regression()
     validate_stat_regression(dashboards[0])
-    validate_mobile_regression(dashboards[0])
+    validate_mobile_regression(dashboards[2])
     if args.cloud_only:
         verify_cloud_api(dashboards)
         return

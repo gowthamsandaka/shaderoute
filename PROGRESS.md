@@ -1,5 +1,23 @@
 # Build progress
 
+## Expanded Golden Grot presentation
+
+- [x] Step 1 redesign complete: dynamic header, big verdict, 41.4% noon headline,
+  practical departure/noon advice and real lengths.
+- [x] Native award visuals complete: verdict/tiles/evidence ring, 13-frame replay
+  strip, shade-cluster and Plant Here tables, 13-hour Shadow Clock, shadow
+  frames, sun science card, Esri satellite map and photo placeholder.
+- [x] Apache ECharts/Business Charts and Grafana Pages are unavailable or
+  unconfirmed in the personal stack; native panels are used and Pages status is
+  documented honestly. No broken plugin or hidden Page link is claimed.
+- [x] NASA GIBS MODIS 8-day LST was verified and licensed as 1 km imagery, but
+  not integrated as street heat. Esri World Imagery loads on public desktop/phone.
+- [x] Submission pack created: 100-word summary, 300-word description, links,
+  2–3 minute demo script and docs/photos naming guide.
+- [x] 29 public panels, 23 anonymous datasource query panels, 1,596 Cloud panel
+  queries and 104 main selections validated. Desktop/phone browser test passed
+  in 38.9 seconds, with 2,943 rows on both maps.
+
 ## Current public story request
 
 - [x] Data-backed Chennai/date/noon feels-like header, full question, full-width

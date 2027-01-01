@@ -11,6 +11,23 @@ medical advice, heat-safety advice or a guarantee of a walkable/accessibility-sa
 
 ## Delivery status
 
+## Award presentation
+
+The public dashboard now follows the award-quality story order:
+
+1. A data-backed **Should I walk now?** verdict, feel-like/sun tiles and shade evidence.
+2. The large four-walk map, then a Walk Replay strip.
+3. Honest Shade clusters and Plant Here rankings from point-shade data.
+4. A native 13-hour Shadow Clock, best/worst departure advice and noon detour table.
+5. Three own-model shadow masks, sun/science examples and Esri satellite imagery.
+6. A marked photo placeholder, sources, limitations and coverage.
+
+Grafana Pages is not available in the personal stack; the public dashboard is
+the verified judges' link. Apache ECharts/Business Charts are not installed or
+exposed, so native pie, bar, stat, table and timeseries panels are used instead
+of a broken custom plugin. The reference Aurora page could not be opened during
+implementation, so its layout was not copied.
+
 The local computation and dashboards are separate from Grafana Cloud.
 The personal Cloud Free stack is verified as
 https://gowthamb1711.grafana.net and has a dedicated **ShadeRoute** folder.

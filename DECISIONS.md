@@ -1,5 +1,16 @@
 # Decisions and verified constraints
 
+## Walk-now verdict thresholds
+
+- **Take the shade route**: replay noon feels-like temperature is at least
+  40 °C and the shade route saves at least 2 modeled direct-sun minutes.
+- **Walk now**: the shade saving is below 1 modeled minute, or replay noon
+  feels-like temperature is below 40 °C.
+- **Wait until 17:00**: neither of the two thresholds above applies.
+
+These thresholds are presentation rules, not medical or heat-safety advice.
+The 2026-05-21 replay returns **Take the shade route** at noon.
+
 ## Current free-tier hardening
 
 - Fixed production compute at 0.25 CU, preserving mandatory Free scale-to-zero.
