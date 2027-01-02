@@ -1,5 +1,28 @@
 # Build progress
 
+## Latest public acceptance
+
+- [x] Corrected shade-cluster and Plant Here distance calculations to measure
+  only endpoints in the matching shaded/unshaded run; sample indexes display
+  as integers and route lengths to one decimal.
+- [x] Fixed the shade-evidence ring to show separate Shade and Direct sun
+  values. Personal Grafana read-back matches the repository; the anonymous
+  share still works, with zero panel overlaps.
+- [x] Fresh anonymous acceptance passed all 29 panels on desktop and
+  390×844 phone emulation; all 23 query responses per view returned data,
+  both maps returned 2,943 samples, and segment distances passed sample-span
+  bounds. The ring displays both exposure fields.
+- [x] Captured each public panel individually on desktop and phone. Entry
+  screenshots are viewport-only so virtualized off-screen panels are not
+  mistaken for blank content.
+- [x] Latest measured response: 635,184 decoded query bytes per viewport;
+  104,163 desktop / 104,016 phone compressed query-body bytes. This is not a
+  direct Neon egress measurement.
+- [x] CI-equivalent worker suite: 23 passed, 3 intentional skips; all 12
+  hosting-guard regressions passed.
+- [ ] Owner actions: add personal story text and photos, record the demo,
+  optionally test a physical phone, and submit the award form.
+
 ## Expanded Golden Grot presentation
 
 - [x] Step 1 redesign complete: dynamic header, big verdict, 41.4% noon headline,
@@ -14,9 +37,9 @@
   not integrated as street heat. Esri World Imagery loads on public desktop/phone.
 - [x] Submission pack created: 100-word summary, 300-word description, links,
   2–3 minute demo script and docs/photos naming guide.
-- [x] 29 public panels, 23 anonymous datasource query panels, 1,596 Cloud panel
-  queries and 104 main selections validated. Desktop/phone browser test passed
-  in 38.9 seconds, with 2,943 rows on both maps.
+- [x] 29 public panels and 23 anonymous datasource query responses per viewport
+  validated against the fixed replay; historical expanded-presentation checks
+  also covered 1,596 Cloud panel queries and 104 main selections.
 
 ## Current public story request
 
@@ -33,8 +56,9 @@
   98.81%, with explicit model and 1 m canopy limitations.
 - [x] Personal Cloud publication read back; 1,585 queries, 104 main selections,
   three actual-SQL edge fixtures and 12 hosting guard tests passed.
-- [x] Final desktop/phone screenshots and visible-table captures passed;
-  final anonymous browser acceptance took 23.7s, all Cloud checks exited zero.
+- [x] Latest version-14 desktop/phone screenshots and visible-table captures
+  passed; latest anonymous browser acceptance took about 1 minute and all
+  Cloud queries returned data.
 - [x] Story/screenshots commit b64c597 published. Hosted public health
   53167696826 passed in 28.0s (56s job), CI 53167697166 passed 23 worker tests
   with three intentional integration skips and 12 hosting guards, and monthly

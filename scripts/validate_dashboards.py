@@ -181,7 +181,7 @@ def validate_shape(dashboard):
         if panel["type"] == "geomap":
             options = panel["options"]
             basemap_type = options["basemap"]["type"]
-            require(basemap_type in (("carto", "esri") if uid == "shaderoute-public" else ("osm-standard",)),
+            require(basemap_type in (("carto", "esri-xyz") if uid == "shaderoute-public" else ("osm-standard",)),
                     f"{label}: unexpected basemap")
             if uid == "shaderoute-public" and basemap_type == "carto":
                 require(options["basemap"]["config"] == {"theme": "light", "showLabels": False},
@@ -191,9 +191,9 @@ def validate_shape(dashboard):
                         f"{label}: four independently identified walk layers required")
                 require("© OpenStreetMap contributors" in options["layers"][0]["name"],
                         f"{label}: map credit is hidden behind the collapsed attribution control")
-            if uid == "shaderoute-public" and basemap_type == "esri":
-                require("arcgisonline.com" in options["basemap"]["config"]["url"],
-                        f"{label}: satellite basemap URL is not Esri World Imagery")
+            if uid == "shaderoute-public" and basemap_type == "esri-xyz":
+                require(options["basemap"]["config"].get("server") == "world-imagery",
+                        f"{label}: satellite basemap is not Esri World Imagery")
             require(options["controls"]["showAttribution"], f"{label}: hidden attribution")
             require(options["view"]["id"] == "fit", f"{label}: does not fit selected routes")
             layer = options["layers"][0]

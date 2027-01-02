@@ -25,8 +25,16 @@ The public dashboard now follows the award-quality story order:
 Grafana Pages is not available in the personal stack; the public dashboard is
 the verified judges' link. Apache ECharts/Business Charts are not installed or
 exposed, so native pie, bar, stat, table and timeseries panels are used instead
-of a broken custom plugin. The reference Aurora page could not be opened during
-implementation, so its layout was not copied.
+of a broken custom plugin. The user-provided Aurora Chaser dashboard is a
+read-only quality reference; ShadeRoute keeps its own data, model and distinct
+story layout.
+
+The replay is an hourly two-route comparison, not a minute-by-minute animated
+walker or a skin-exposure meter. Shade clusters are not attributed to individual
+trees/buildings. Plant Here ranks unshaded noon route segments by length; no
+new-tree placement or shade-minute benefit is simulated. The shadow clock is a
+13-hour bar chart, and shade movement is shown in three still frames, not a
+continuous animation.
 
 The local computation and dashboards are separate from Grafana Cloud.
 The personal Cloud Free stack is verified as
@@ -52,17 +60,13 @@ These are authenticated dashboard URLs. The fixed replay is also available witho
 
 **https://gowthamb1711.grafana.net/public-dashboards/054a7ba9ad22437ca28d13b9cc27ce68**
 
-A fresh signed-out Chromium session verified all 14 public panels on desktop and
-phone, populated anonymous query responses, maps/charts and the sandboxed
-attribution panel. Main and health dashboards remain private. The latest test
-ran on GitHub's runner while all five ShadeRoute laptop services were stopped:
-[hosted refresh and public proof](https://github.com/gowthamsandaka/shaderoute/actions/runs/53141020450).
-See [panel-by-panel Cloud acceptance](./docs/CLOUD_VALIDATION.md) for the complete
-results, commands, runtime requirements and submission step.
-See [the public story report](./docs/PUBLIC_STORY.md) for current before/after
-screenshots, the computed 41.4% noon headline, practical best/worst departures
-and the building-height dataset decision.
-
+A fresh signed-out Chromium session verified all 29 public panels on desktop
+and phone, including every anonymous query, both maps, route charts, and
+correctly bounded shade/unshaded segment lengths. Main and health dashboards
+remain private. See [panel-by-panel Cloud acceptance](./docs/CLOUD_VALIDATION.md)
+and the [public story report](./docs/PUBLIC_STORY.md) for current screenshots,
+the 41.4% noon result, payload measurements, limitations and remaining owner
+actions.
 The user-supplied service account token is stored only in ignored `.env` as
 `GRAFANA_CLOUD_TOKEN`, with `GRAFANA_CLOUD_URL` restricted to the personal stack.
 Publication and validation use that token directly with the personal Grafana HTTP

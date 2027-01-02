@@ -10,29 +10,33 @@ The original share and datasource UID `fg90un5lo1iiof` are preserved.
 
 ## Before and after
 
-| Evidence | Before | After |
+| Evidence | Before | Latest public view |
 |---|---|---|
-| Desktop story | [Screenshot](./screenshots/public-before/shaderoute-cloud-public-desktop.png) | [Screenshot](./screenshots/public-after/shaderoute-cloud-public-desktop.png) |
-| Phone entry | [Screenshot](./screenshots/public-before/shaderoute-cloud-public-mobile.png) | [Screenshot](./screenshots/public-after/shaderoute-cloud-public-mobile.png) |
-| Phone map | [Screenshot](./screenshots/public-before/shaderoute-cloud-public-mobile-map.png) | [Screenshot](./screenshots/public-after/shaderoute-cloud-public-mobile-map.png) |
-| Phone hourly chart | [Screenshot](./screenshots/public-before/shaderoute-cloud-public-mobile-chart.png) | [Screenshot](./screenshots/public-after/shaderoute-cloud-public-mobile-chart.png) |
+| Desktop entry | [Earlier view](./screenshots/public-before/shaderoute-cloud-public-desktop.png) | [Latest viewport](./screenshots/shaderoute-cloud-public-desktop.png) |
+| Phone entry | [Earlier view](./screenshots/public-before/shaderoute-cloud-public-mobile.png) | [Latest viewport](./screenshots/shaderoute-cloud-public-mobile.png) |
+| Phone map | [Earlier view](./screenshots/public-before/shaderoute-cloud-public-mobile-map.png) | [Latest map](./screenshots/shaderoute-cloud-public-mobile-map.png) |
+| Phone hourly chart | [Earlier view](./screenshots/public-before/shaderoute-cloud-public-mobile-chart.png) | [Latest chart](./screenshots/shaderoute-cloud-public-mobile-chart.png) |
 
 Dedicated visible-panel captures avoid blank off-screen, virtualized tables in
 full-page screenshots:
-[question and walk key](./screenshots/public-after/shaderoute-cloud-public-mobile-question.png),
-[headline](./screenshots/public-after/shaderoute-cloud-public-headline.png),
-[noon decisions](./screenshots/public-after/shaderoute-cloud-public-table-0.png),
-[best/avoid departures](./screenshots/public-after/shaderoute-cloud-public-table-1.png),
-[all eight routes](./screenshots/public-after/shaderoute-cloud-public-table-2.png),
-[sources](./screenshots/public-after/shaderoute-cloud-public-table-3.png) and
-[coverage](./screenshots/public-after/shaderoute-cloud-public-table-4.png).
+[question and walk key](./screenshots/shaderoute-cloud-public-mobile-question.png),
+[headline](./screenshots/shaderoute-cloud-public-headline.png),
+[shade evidence ring, desktop](./screenshots/public-sections/shaderoute-public-desktop-shade-evidence-park-to-valluvar-at-noon.png),
+[shade evidence ring, phone](./screenshots/public-sections/shaderoute-public-phone-shade-evidence-park-to-valluvar-at-noon.png),
+[noon decisions](./screenshots/shaderoute-cloud-public-table-0.png),
+[best/avoid departures](./screenshots/shaderoute-cloud-public-table-1.png),
+[all eight routes](./screenshots/shaderoute-cloud-public-table-2.png),
+[shade clusters](./screenshots/shaderoute-cloud-public-table-3.png),
+[Plant Here](./screenshots/shaderoute-cloud-public-table-4.png),
+[sources](./screenshots/shaderoute-cloud-public-table-5.png) and
+[coverage](./screenshots/shaderoute-cloud-public-table-6.png).
 
-The page now leads with the actual stored date and noon weather:
-**Chennai, 21 May 2026 · feels like 47.7 °C.**
-It asks **Which street keeps you out of the sun — and when should you leave?**
-The large, full-width map is immediately below this header/question, followed
-by the single headline, noon decision table, departure advice, four hourly
-charts, route detail, methodology, sources and coverage.
+The page leads with the actual stored date and noon weather:
+**Chennai, 21 May 2026 · feels like 47.7 °C.** Its story order is the question,
+the verdict and evidence tiles, shade evidence, the large full-width route map,
+the computed direct-sun-avoided headline, replay, shade/planting segments,
+shadow clock, departure advice, science, imagery, proof placeholder, sources
+and coverage.
 
 Grafana's built-in text panel cannot query fields on this variable-free public
 dashboard. A query-backed string stat supplies the dynamic date/temperature;
@@ -210,15 +214,21 @@ The 29-panel public story now also contains:
 
 - **Should I walk now?**: a colored, SQL-computed verdict with thresholds
   documented in `DECISIONS.md`.
-- **Evidence tiles**: modeled feels-like, unavailable UV, noon sun elevation
-  and direct-sun avoided.
-- **Shade evidence ring**: shade versus direct sun for the highest-saving route.
-- **Walk replay**: native 13-hour fastest/shade sun-minute series.
-- **Shade clusters**: contiguous noon shade segments, explicitly not a named
-  tree/building attribution.
-- **Plant Here**: longest unshaded stretches and estimated shade minutes.
-- **Shadow Clock**: native 13-hour shade/direct-sun stacked bar.
-- **Watch shade move**: the project's 08:00, noon and 16:00 PNG masks.
+- **Evidence tiles**: modeled feels-like, explicitly unavailable UV, noon sun
+  elevation and direct-sun avoided.
+- **Shade evidence ring**: separate blue shade (74.9%) and orange direct-sun
+  (25.1%) slices for the selected noon route. It does not attribute shade
+  separately to trees and buildings.
+- **Walk replay**: native 13-hour fastest/shade sun-minute comparison, not a
+  minute-by-minute animated walker or filling skin-exposure meter.
+- **Shade clusters**: contiguous noon shade segments. The model does not
+  identify a specific tree/building caster or street name.
+- **Plant Here**: longest unshaded route segments at replay noon. The data does
+  not rank hot-hour foot traffic or simulate the shade benefit of planting a
+  new tree; no speculative shade-minutes-gained value is shown.
+- **Shadow Clock**: native 13-hour shade/direct-sun bar, not a radial chart.
+- **Watch shade move**: the project's 08:00, noon and 16:00 PNG masks, not a
+  continuously animated 06:00–18:00 map.
 - **Science**: sunrise/sunset, day length, model azimuth/elevation and shadow length.
 - **Satellite**: Esri World Imagery beneath the own model points.
 - **Proof on the street**: owner-photo placeholder and `docs/photos/` naming guide.
@@ -232,8 +242,17 @@ available, but it is 1 km imagery and was not integrated as street heat. Esri
 World Imagery loads on the public page and is marked as imagery, not a licensed
 street-temperature dataset.
 
-The expanded browser test returned 23 public datasource query responses per
-viewport (one response can contain multiple frames). Desktop and mobile payload:
-635,299 decoded bytes/load, 103,986 compressed desktop / 103,987 compressed
-mobile response bytes, and 2943 map samples in both main and satellite views.
-Full HTTP totals include scripts, assets and tiles and remain variable.
+The latest anonymous browser test passed all 29 panels on desktop and phone,
+with 23 public datasource query responses per viewport (one response can
+contain multiple frames). Each load returned 635,184 decoded query bytes;
+compressed query response bodies were 104,163 desktop / 104,016 phone bytes.
+Full HTTP transfer was 6,876,206 desktop / 1,867,971 phone bytes, including
+scripts, assets and tiles; it is not Neon egress. The route and satellite maps
+each returned all 2,943 samples. The shade-cluster and unshaded-stretch distance
+queries now select endpoints from only the matching shaded/unshaded run; the
+anonymous test checks each reported distance against its sample span.
+The shade evidence query returns separate numeric fields so the donut shows both
+exposure categories, rather than a misleading single 100% slice.
+
+The test now saves a fresh separate image for every public panel in each
+viewport: [29 desktop and 29 phone panel screenshots](./screenshots/public-sections/).

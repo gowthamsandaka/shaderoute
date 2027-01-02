@@ -2,15 +2,16 @@
 
 ## 100-word project summary
 
-ShadeRoute turns Chennai walking routes into a visible shade decision. It
-combines OpenStreetMap walking networks and buildings, public Meta/WRI canopy
+ShadeRoute turns Chennai walking routes into a shade decision. It
+combines OpenStreetMap walking networks and buildings, Meta/WRI canopy
 height imagery, pvlib sun geometry, and archived Open-Meteo weather in Neon
-PostGIS. A public Grafana dashboard answers whether to leave now, compares
-fastest and shade routes, identifies practical best and worst departure hours,
-replays the model by hour, finds shade clusters and ranks unshaded stretches
-for planting estimates. It also keeps data uncertainty visible: UV and building
-heights are not invented. The result is a calm, honest story for a hot-city
-walker, not a medical or safety guarantee.
+PostGIS. A free public Grafana dashboard answers whether to leave now, compares
+fastest and shade routes, identifies best and worst departure hours,
+replays the model by hour, finds modelled shade clusters and ranks unshaded
+noon stretches for investigation. It does not simulate a new tree's impact.
+It keeps uncertainty visible: UV and building heights are not invented. The
+result is a story for a walker, not a medical or safety
+guarantee.
 
 ## 300-word project description
 
@@ -22,9 +23,9 @@ weather into route-level shade estimates. The model stores five-metre route
 samples and hourly shade states in Neon PostGIS, then Grafana publishes a fixed
 2026 summer replay without login.
 
-The dashboard starts with a large, data-backed verdict, measured noon feels-like
-value, sun elevation, modeled direct-sun saving and a shade/direct-sun evidence
-ring. It then shows the four walks on a clean map, a replay strip, shade
+The dashboard opens with a clear question and a large, data-backed verdict,
+reported noon feels-like value, sun elevation and shade/direct-sun evidence ring. It then
+shows the four walks on a clean map, a replay strip, shade
 clusters, planting candidates and a 13-hour shadow clock. A practical advice
 table compares 08:00–17:00 departures and identifies the worst hour; a separate
 noon table treats a saving below one minute as “No detour needed.” Real route
@@ -32,9 +33,10 @@ lengths and extra walking time are not hidden.
 
 Its uniqueness is the combination of ShadeRoute’s own shadow model with an
 emotional, map-first story and useful decisions. The Hero Trees/Plant Here
-concept is deliberately bounded: the model can rank shaded or unshaded segments,
-but it cannot name a specific tree or building caster because source-attribution
-data is not stored. That prevents false attribution. It also rejects
+concept is deliberately bounded: the model can rank shaded or unshaded noon
+segments, but it cannot name a specific tree or building caster because
+source-attribution data is not stored, and it does not simulate a new tree.
+That prevents false attribution. It also rejects
 unvalidated building-height replacements: 98.81% of buildings use estimated
 height, clearly shown in the coverage panel.
 
@@ -43,6 +45,8 @@ tiles. PostgreSQL is the model source, Neon makes it laptop-independent and
 GitHub Actions refreshes and anonymously checks the public page. The project
 uses personal accounts and free tiers only. Results are estimates, not observed
 street temperatures or medical advice.
+All panel data is publicly queryable without login.
+It models one selected summer replay.
 
 ## Submission links
 
@@ -85,9 +89,9 @@ street temperatures or medical advice.
 **1:45–2:10 — Shade and planting**
 
 - SAY: “We can rank modeled shade clusters and unshaded stretches, but we do
-  not claim a named tree or building caused them.”
+  not identify a named tree or building, or simulate a new tree's impact.”
 - DO: Open Shade clusters and Plant Here. Read the longest unshaded stretch
-  and estimated shade-minutes gained.
+  and explain that it is a noon candidate, not a modeled planting benefit.
 
 **2:10–2:35 — Honesty and science**
 

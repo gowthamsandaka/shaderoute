@@ -3,9 +3,15 @@
 ## Current public presentation
 
 [Public story acceptance and screenshots](./PUBLIC_STORY.md) supersede the
-public presentation below: 14 panels, 12 anonymous query requests per viewport,
-four map targets and 1,585 total Cloud panel queries. The historical hardening
-measurements below retain their original 13-request baseline.
+public presentation below: 29 panels, 23 anonymous query responses per
+viewport, four map targets and 1,585 total Cloud panel queries. The historical
+hardening measurements below retain their original 13-request baseline.
+
+The latest signed-out desktop/phone run returned 635,184 decoded query bytes per
+viewport and 104,163 / 104,016 compressed response-body bytes. Full HTTP
+transfer was 6,876,206 desktop / 1,867,971 phone bytes, including browser
+assets and map tiles. These are not Neon egress measurements. Per-panel
+screenshots add no dashboard queries.
 
 ## Free-tier hardening: 1 January 2027
 
@@ -86,9 +92,12 @@ Planning assumptions, not billed measurements:
   The six-hour workflow now visits the real anonymous desktop/mobile page:
   **two complete datasource loads/run**. Monthly keep-alive uses one anonymous
   public API load, so scheduled health traffic totals **249 loads/month**.
-- Database response budget per complete load/check: **2 x 394,040 = 788,080 bytes**.
-  This is a conservative PostgreSQL-wire allowance based on decoded JSON, not a
-  measured Grafana wire ratio (about 1.65x the direct-client fixture). GitHub model
+- Database response budget for the two anonymous viewport loads in a health
+  run: **2 x 635,184 = 1,270,368 decoded query bytes**. This is measured browser
+  JSON, not Neon wire egress. To preserve the previous conservative 2x viewport
+  allowance, estimated egress is budgeted at **1,270,368 bytes per visit/load**;
+  the separate **2,000,000 bytes/refresh run** remains a planning allowance,
+  not a billed measurement. GitHub model
   downloads and Grafana/OSM assets are excluded.
 - Voting: seven continuously awake days at the stated traffic, plus 24 normal
   days. Continuous activity is a worst-case compute assumption. Leaving an
@@ -98,10 +107,10 @@ Planning assumptions, not billed measurements:
 
 | Scenario | Loads/month | CU-hours/month | Estimated Neon egress/month | Free-limit assessment |
 |---|---:|---:|---:|---|
-| Normal, 20/day | 620 | 24.825 | 1.181 GB | below 100 CU-hours and 5 GB |
-| Voting week, 500/day | 3,980 | 61.225 | 3.829 GB | estimated below both, monitor headroom |
-| Voting week, 1,000/day | 7,480 | 61.225 | **6.587 GB** | **egress exceeds 5 GB** |
-| Voting week, 5,000/day | 35,480 | 61.225 | **28.653 GB** | far beyond free egress |
+| Normal, 20/day | 620 | 24.825 | 1.600 GB | below 100 CU-hours and 5 GB |
+| Voting week, 500/day | 3,980 | 61.225 | **5.868 GB** | **egress may exceed 5 GB; monitor/limit traffic** |
+| Voting week, 1,000/day | 7,480 | 61.225 | **10.315 GB** | **egress exceeds 5 GB** |
+| Voting week, 5,000/day | 35,480 | 61.225 | **45.885 GB** | far beyond free egress |
 
 Normal-month CU breakdown: each wake cycle is `6/60 x 0.25 = 0.025 CU-hours`.
 
@@ -123,7 +132,7 @@ keep-alive adds another 0.025. All ad-hoc/manual reruns are additional traffic.
 
 Normal compute: `(20+8+4) x 6/60 x 0.25 x 31 + 6/60 x 0.25`.
 Voting compute: `7 x 24 x 0.25 + 24 x 32 x 6/60 x 0.25 + 6/60 x 0.25`.
-Egress: `loads x 788,080 + 248 x 2,000,000 + 249 x 788,080` bytes.
+Egress: `loads x 1,270,598 + 248 x 2,000,000 + 249 x 1,270,598` bytes.
 Continuously awake for all 31 days would cost **186 CU-hours**, exceeding Free;
 100 CU-hours at 0.25 CU allow 400 awake hours, not an always-warm month.
 
