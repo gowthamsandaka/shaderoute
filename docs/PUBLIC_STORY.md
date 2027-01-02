@@ -189,7 +189,16 @@ an uptime SLA. Standby creation and award submission remain separate user action
 
 ### Hosted publication evidence
 
-Source/screenshots commit: `b64c597a6dc62d77be71acfaca1b4f17d54a2c0d`.
+Latest source/screenshots commit: `c7077fd705400f3d12ba0e6040df4aa2e39bc88c`.
+
+- [Current worker CI 53264013846](https://github.com/gowthamsandaka/shaderoute/actions/runs/53264013846):
+  **PASS**, 23 worker tests passed, three intentional integration skips and all
+  12 hosting-guard regressions passed.
+- [Current anonymous public health 53264219579](https://github.com/gowthamsandaka/shaderoute/actions/runs/53264219579):
+  **PASS** in 1m14s; all 29 panels and 23 anonymous query responses per viewport
+  rendered on desktop and phone, with all 2,943 samples in both maps.
+
+Earlier hosted proofs for the preceding presentation commit:
 
 - [Public health 53167696826](https://github.com/gowthamsandaka/shaderoute/actions/runs/53167696826):
   **PASS**, 56-second job, anonymous desktop/phone browser acceptance in

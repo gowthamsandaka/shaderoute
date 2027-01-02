@@ -20,6 +20,8 @@
   direct Neon egress measurement.
 - [x] CI-equivalent worker suite: 23 passed, 3 intentional skips; all 12
   hosting-guard regressions passed.
+- [x] GitHub worker CI 53264013846 and anonymous public health 53264219579
+  passed on the pushed branch.
 - [ ] Owner actions: add personal story text and photos, record the demo,
   optionally test a physical phone, and submit the award form.
 
