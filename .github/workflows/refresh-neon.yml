@@ -56,6 +56,7 @@ jobs:
           fi
       - name: Refresh weather and live exposure with mandatory TLS
         run: |
+          # The worker retains current-year 21st-of-month calendar model dates.
           docker run --rm \
             --env NUMBA_NUM_THREADS=2 \
             --env DB_HOST --env DB_PORT --env DB_NAME --env DB_USER --env DB_PASSWORD --env DB_SSLMODE \

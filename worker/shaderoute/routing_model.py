@@ -108,7 +108,13 @@ def ingest_graph() -> dict[str, int]:
     return {"nodes": len(nodes), "edges": len(edges), "places": len(places), "buildings": len(buildings)}
 
 
-def refresh_edge_hours(today: date) -> int:
+def refresh_edge_hours(
+    today: date, include_canopy: bool = True, only_hour: tuple[date, int] | None = None,
+) -> int:
+    if only_hour is not None and not 0 <= only_hour[1] <= 23:
+        raise ValueError("Model hour must be between 0 and 23")
+    edge_cache = "routing_edge_hours" if include_canopy else "routing_edge_hours_nocanopy"
+    tile_cache = "routing_shadow_tiles" if include_canopy else "routing_shadow_tiles_nocanopy"
     settings = load_settings()
     with connect() as connection:
         if connection.execute("SELECT to_regclass('public.routing_edges')").fetchone()[0] is None:
@@ -116,10 +122,10 @@ def refresh_edge_hours(today: date) -> int:
             return 0
         records = connection.execute("SELECT id,samples FROM routing_edges ORDER BY id").fetchall()
         completed = set(connection.execute(
-            """SELECT date,hour_local FROM routing_edge_hours
+            f"""SELECT date,hour_local FROM {edge_cache}
                GROUP BY date,hour_local HAVING count(*)=%s""", (len(records),)).fetchall())
         tiles_completed = set(connection.execute(
-            "SELECT DISTINCT date,hour_local FROM routing_shadow_tiles").fetchall())
+            f"SELECT DISTINCT date,hour_local FROM {tile_cache}").fetchall())
     if not records:
         raise RuntimeError("The routing graph is empty")
     points = np.array([[p[0], p[1]] for _, samples in records for p in samples])
@@ -128,15 +134,21 @@ def refresh_edge_hours(today: date) -> int:
     projector = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True)
     center_lon, center_lat = points.mean(axis=0)
     count = 0
-    with rasterio.open(DATA_ROOT / "surface_height.tif") as raster:
+    surface_path = DATA_ROOT / ("surface_height.tif" if include_canopy else "surface_height_nocanopy.tif")
+    if not include_canopy and not surface_path.is_file():
+        from shaderoute.height_grid import build_height_grid
+        build_height_grid(include_canopy=False)
+    with rasterio.open(surface_path) as raster:
         height = raster.read(1)
         x, y = projector.transform(points[:, 0], points[:, 1])
         rows, cols = rowcol(raster.transform, x, y)
         rows, cols = np.asarray(rows), np.asarray(cols)
         if np.any(rows < 0) or np.any(cols < 0) or np.any(rows >= height.shape[0]) or np.any(cols >= height.shape[1]):
             raise RuntimeError("Routing samples lie outside the measured model grid")
-        for day in (today - timedelta(days=2), today - timedelta(days=1), today, today + timedelta(days=1)):
-            for hour in range(24):
+        days = (only_hour[0],) if only_hour else (
+            today - timedelta(days=2), today - timedelta(days=1), today, today + timedelta(days=1))
+        for day in days:
+            for hour in ((only_hour[1],) if only_hour else range(24)):
                 if (day, hour) in completed and (hour not in (8, 12, 16) or (day, hour) in tiles_completed):
                     continue
                 azimuth, elevation = solar_position(day, hour, float(center_lat), float(center_lon), str(settings["timezone"]))
@@ -153,7 +165,7 @@ def refresh_edge_hours(today: date) -> int:
                 with connect() as connection:
                     with connection.cursor() as cursor:
                         cursor.executemany(
-                            """INSERT INTO routing_edge_hours(edge_id,date,hour_local,sun_m,shade_bits)
+                            f"""INSERT INTO {edge_cache}(edge_id,date,hour_local,sun_m,shade_bits)
                                VALUES(%s,%s,%s,%s,%s)
                                ON CONFLICT(edge_id,date,hour_local) DO UPDATE SET
                                sun_m=excluded.sun_m,shade_bits=excluded.shade_bits,updated_at=now()""", incoming)
@@ -171,11 +183,17 @@ def refresh_edge_hours(today: date) -> int:
                                                   tile.shape[1], tile.shape[0],
                                                   "".join(map(str, tile.ravel().tolist())), azimuth, elevation))
                             cursor.executemany(
-                                """INSERT INTO routing_shadow_tiles
+                                f"""INSERT INTO {tile_cache}
                                    VALUES(%s,%s,%s,%s,ST_MakeEnvelope(%s,%s,%s,%s,4326),%s,%s,%s,%s,%s)
                                    ON CONFLICT(date,hour_local,tile_x,tile_y) DO NOTHING""", tiles)
                 count += len(incoming)
     with connect() as connection:
-        connection.execute("DELETE FROM routing_edge_hours WHERE date < %s", (today - timedelta(days=2),))
-        connection.execute("DELETE FROM routing_shadow_tiles WHERE date < %s", (today - timedelta(days=2),))
+        connection.execute(
+            f"""DELETE FROM {edge_cache} WHERE date < %s
+                AND NOT (EXTRACT(DAY FROM date)=21 AND EXTRACT(YEAR FROM date)=%s)""",
+            (today - timedelta(days=2), today.year))
+        connection.execute(
+            f"""DELETE FROM {tile_cache} WHERE date < %s
+                AND NOT (EXTRACT(DAY FROM date)=21 AND EXTRACT(YEAR FROM date)=%s)""",
+            (today - timedelta(days=2), today.year))
     return count

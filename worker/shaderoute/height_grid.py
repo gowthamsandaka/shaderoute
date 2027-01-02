@@ -7,6 +7,7 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import rasterio
+from affine import Affine
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
 
@@ -37,10 +38,11 @@ def building_height(record: dict, default_m: float = 9.0, floor_m: float = 3.2) 
     return default_m, "default"
 
 
-def build_height_grid() -> tuple[Path, dict]:
+def build_height_grid(include_canopy: bool = True) -> tuple[Path, dict]:
     settings = load_settings()
     _, buildings_path, bounds = load_osm()
-    download_canopy(bounds, float(settings["grid_resolution_m"]), DATA_ROOT / "canopy.tif")
+    if include_canopy:
+        download_canopy(bounds, float(settings["grid_resolution_m"]), DATA_ROOT / "canopy.tif")
     south, west, north, east = bounds
     import rasterio.warp
     transformer = rasterio.warp.transform_bounds("EPSG:4326", "EPSG:3857", west, south, east, north, densify_pts=21)
@@ -73,21 +75,11 @@ def build_height_grid() -> tuple[Path, dict]:
     shapes.sort(key=lambda item: item[1])
     building_grid = rasterize(shapes, out_shape=(height, width), transform=transform, fill=0, dtype="float32")
     canopy_grid = np.zeros_like(building_grid)
-    with rasterio.open(DATA_ROOT / "canopy.tif") as canopy:
-        if canopy.shape == (height, width) and canopy.transform == transform:
-            canopy_grid = canopy.read(1).astype("float32")
-            if canopy.nodata is not None:
-                canopy_grid[canopy_grid == canopy.nodata] = 0
-        else:
-            from rasterio.warp import reproject, Resampling
-            reproject(
-                source=rasterio.band(canopy, 1), destination=canopy_grid,
-                src_transform=canopy.transform, src_crs=canopy.crs,
-                dst_transform=transform, dst_crs="EPSG:3857",
-                resampling=Resampling.max, src_nodata=canopy.nodata, dst_nodata=0,
-            )
+    if include_canopy:
+        canopy_grid = read_canopy_grid(building_grid, transform)
     surface = np.maximum(building_grid, canopy_grid)
-    output = DATA_ROOT / "surface_height.tif"
+    suffix = "" if include_canopy else "_nocanopy"
+    output = DATA_ROOT / f"surface_height{suffix}.tif"
     with rasterio.open(
         output, "w", driver="GTiff", height=height, width=width,
         count=1, dtype="float32", crs="EPSG:3857", transform=transform,
@@ -106,5 +98,24 @@ def build_height_grid() -> tuple[Path, dict]:
         "surface_nonzero_fraction": float(np.count_nonzero(surface) / surface.size),
         "surface_max_height_m": float(surface.max(initial=0)),
     }
-    (DATA_ROOT / "height_grid_metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    (DATA_ROOT / f"height_grid_metadata{suffix}.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     return output, metadata
+
+
+def read_canopy_grid(building_grid: np.ndarray, transform: Affine) -> np.ndarray:
+    canopy_grid = np.zeros_like(building_grid)
+    with rasterio.open(DATA_ROOT / "canopy.tif") as canopy:
+        height, width = building_grid.shape
+        if canopy.shape == (height, width) and canopy.transform == transform:
+            canopy_grid = canopy.read(1).astype("float32")
+            if canopy.nodata is not None:
+                canopy_grid[canopy_grid == canopy.nodata] = 0
+        else:
+            from rasterio.warp import reproject, Resampling
+            reproject(
+                source=rasterio.band(canopy, 1), destination=canopy_grid,
+                src_transform=canopy.transform, src_crs=canopy.crs,
+                dst_transform=transform, dst_crs="EPSG:3857",
+                resampling=Resampling.max, src_nodata=canopy.nodata, dst_nodata=0,
+            )
+    return canopy_grid
