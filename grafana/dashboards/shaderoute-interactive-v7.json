@@ -1,0 +1,3310 @@
+{
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "shaderoute-interactive"
+  },
+  "spec": {
+    "title": "ShadeRoute — Choose your walk.",
+    "description": "Preview redesign. Interactive landmark routing with date-specific geometric shade and hourly weather. The existing dashboards and public links are untouched.",
+    "tags": [
+      "ShadeRoute",
+      "interactive"
+    ],
+    "editable": true,
+    "cursorSync": "Off",
+    "liveNow": false,
+    "preload": false,
+    "annotations": [
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "builtIn": true,
+          "enable": true,
+          "hide": true,
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "name": "Annotations & Alerts",
+          "query": {
+            "datasource": {
+              "name": "-- Grafana --"
+            },
+            "group": "grafana",
+            "kind": "DataQuery",
+            "spec": {},
+            "version": "v0"
+          }
+        }
+      },
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "name": "Your departure",
+          "enable": true,
+          "hide": false,
+          "iconColor": "#f4eee2",
+          "query": {
+            "kind": "DataQuery",
+            "group": "grafana-postgresql-datasource",
+            "version": "v0",
+            "datasource": {
+              "name": "fg90un5lo1iiof"
+            },
+            "spec": {
+              "rawQuery": true,
+              "editorMode": "code",
+              "format": "table",
+              "rawSql": "SELECT coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)) AS time, 'Your departure' AS text"
+            }
+          }
+        }
+      },
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "name": "Peak UV",
+          "enable": true,
+          "hide": false,
+          "iconColor": "#ffbf61",
+          "query": {
+            "kind": "DataQuery",
+            "group": "grafana-postgresql-datasource",
+            "version": "v0",
+            "datasource": {
+              "name": "fg90un5lo1iiof"
+            },
+            "spec": {
+              "rawQuery": true,
+              "editorMode": "code",
+              "format": "table",
+              "rawSql": "SELECT ts AS time, 'Peak UV ' || round(uv_index::numeric, 1) AS text FROM weather_hourly\n WHERE scenario='live' AND $__timeFilter(ts) ORDER BY uv_index DESC NULLS LAST LIMIT 1"
+            }
+          }
+        }
+      }
+    ],
+    "elements": {
+      "panel-200": {
+        "kind": "Panel",
+        "spec": {
+          "id": 200,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT 1 AS x"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "const w = context.panel.chart.getWidth();\nconst size = Math.max(34, Math.min(96, w / 13));\nreturn {\n  backgroundColor: 'transparent',\n  graphic: { elements: [\n    { type: 'text', left: 'center', top: 'center',\n      style: { text: 'Chase The Shade', fontSize: size, fontWeight: 800, fill: 'transparent', stroke: '#ffbf61', lineWidth: 2,\n        lineDash: [0, 500], lineDashOffset: 0, shadowBlur: 0, shadowColor: '#ffbf61' },\n      keyframeAnimation: { duration: 7000, loop: true, keyframes: [\n        { percent: 0.35, style: { lineDash: [500, 0], lineDashOffset: 500, shadowBlur: 40, stroke: '#ffbf61' } },\n        { percent: 0.55, style: { fill: '#ffbf61', shadowBlur: 120 } },\n        { percent: 0.75, style: { fill: '#49d9df', stroke: '#49d9df', shadowColor: '#49d9df', shadowBlur: 160 } },\n        { percent: 1, style: { fill: '#49d9df', stroke: '#49d9df', shadowColor: '#49d9df', shadowBlur: 60 } } ] } },\n    { type: 'text', left: 'center', bottom: 6,\n      style: { text: 'SHADEROUTE · SAME WALK, DIFFERENT SUN · CHENNAI', fill: '#9fb3c8', font: '600 13px sans-serif', letterSpacing: 4 } }\n  ] }\n};\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-230": {
+        "kind": "Panel",
+        "spec": {
+          "id": 230,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "mode": "html",
+                "content": "<div style=\"font-family:Inter,Arial,sans-serif;color:#f4eee2;font-size:15px;font-weight:700;padding-top:6px;border-bottom:1px solid #1f3d59\">⌄ Should I take the shade route?</div>",
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-201": {
+        "kind": "Panel",
+        "spec": {
+          "id": 201,
+          "title": "Shade Go / No-Go",
+          "description": "One-line decision for your walk, from the same totals as the tiles.",
+          "links": [],
+          "transparent": false,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT CASE WHEN f.sun_minutes = 0 AND s.sun_minutes = 0 AND (extract(hour FROM coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)) AT TIME ZONE 'Asia/Kolkata') < 7 OR extract(hour FROM coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)) AT TIME ZONE 'Asia/Kolkata') >= 18) THEN 0\n WHEN abs(f.sun_minutes - s.sun_minutes) < 0.05 AND abs(f.walking_minutes - s.walking_minutes) < 0.05 THEN 1\n WHEN f.sun_minutes - s.sun_minutes < 0.5 THEN 2 ELSE 3 END AS v FROM (SELECT * FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) WHERE variant='fastest') f, (SELECT * FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) WHERE variant='shade') s"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "mappings": [
+                    {
+                      "type": "value",
+                      "options": {
+                        "0": {
+                          "text": "AFTER DARK",
+                          "color": "#2a3b4d",
+                          "index": 0
+                        },
+                        "1": {
+                          "text": "SAME ROUTE",
+                          "color": "#3b5673",
+                          "index": 1
+                        },
+                        "2": {
+                          "text": "EITHER IS FINE",
+                          "color": "#b7791f",
+                          "index": 2
+                        },
+                        "3": {
+                          "text": "TAKE THE SHADE",
+                          "color": "#0fa3ab",
+                          "index": 3
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "#2a3b4d",
+                        "value": null
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "textMode": "value",
+                "orientation": "auto",
+                "wideLayout": true,
+                "showPercentChange": false,
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-202": {
+        "kind": "Panel",
+        "spec": {
+          "id": 202,
+          "title": "Sun you avoid",
+          "description": "",
+          "links": [],
+          "transparent": false,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT greatest(f.sun_minutes - s.sun_minutes, 0) AS v FROM (SELECT * FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) WHERE variant='fastest') f, (SELECT * FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) WHERE variant='shade') s"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "m",
+                  "decimals": 1,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "mappings": [],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "#2a3b4d",
+                        "value": null
+                      },
+                      {
+                        "color": "#b7791f",
+                        "value": 0.5
+                      },
+                      {
+                        "color": "#0f8f96",
+                        "value": 1
+                      },
+                      {
+                        "color": "#11b5bd",
+                        "value": 2
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "textMode": "value",
+                "orientation": "auto",
+                "wideLayout": true,
+                "showPercentChange": false,
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-203": {
+        "kind": "Panel",
+        "spec": {
+          "id": 203,
+          "title": "Extra walking",
+          "description": "",
+          "links": [],
+          "transparent": false,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT greatest(s.walking_minutes - f.walking_minutes, 0) AS v FROM (SELECT * FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) WHERE variant='fastest') f, (SELECT * FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) WHERE variant='shade') s"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "m",
+                  "decimals": 1,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "mappings": [],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "#1f6f5c",
+                        "value": null
+                      },
+                      {
+                        "color": "#8a6d1a",
+                        "value": 2
+                      },
+                      {
+                        "color": "#8f3b2e",
+                        "value": 5
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "textMode": "value",
+                "orientation": "auto",
+                "wideLayout": true,
+                "showPercentChange": false,
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-204": {
+        "kind": "Panel",
+        "spec": {
+          "id": 204,
+          "title": "Shade on the more-shade route",
+          "description": "",
+          "links": [],
+          "transparent": false,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT 100*(1 - sun_minutes/nullif(walking_minutes,0)) AS v FROM (SELECT * FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) WHERE variant='shade')"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "mappings": [],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "#8f3b2e",
+                        "value": null
+                      },
+                      {
+                        "color": "#8a6d1a",
+                        "value": 40
+                      },
+                      {
+                        "color": "#0f8f96",
+                        "value": 60
+                      },
+                      {
+                        "color": "#11b5bd",
+                        "value": 80
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "textMode": "value",
+                "orientation": "auto",
+                "wideLayout": true,
+                "showPercentChange": false,
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-205": {
+        "kind": "Panel",
+        "spec": {
+          "id": 205,
+          "title": "Feels like",
+          "description": "",
+          "links": [],
+          "transparent": false,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT feels_like AS v FROM (SELECT * FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) WHERE variant='fastest')"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "celsius",
+                  "decimals": 1,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "mappings": [],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "#1f6f5c",
+                        "value": null
+                      },
+                      {
+                        "color": "#8a6d1a",
+                        "value": 30
+                      },
+                      {
+                        "color": "#b7541f",
+                        "value": 35
+                      },
+                      {
+                        "color": "#8f2e2e",
+                        "value": 40
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "textMode": "value",
+                "orientation": "auto",
+                "wideLayout": true,
+                "showPercentChange": false,
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-206": {
+        "kind": "Panel",
+        "spec": {
+          "id": 206,
+          "title": "UV index",
+          "description": "",
+          "links": [],
+          "transparent": false,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT uv AS v FROM (SELECT * FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) WHERE variant='fastest')"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 1,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "mappings": [],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "#1f6f5c",
+                        "value": null
+                      },
+                      {
+                        "color": "#8a6d1a",
+                        "value": 3
+                      },
+                      {
+                        "color": "#b7541f",
+                        "value": 6
+                      },
+                      {
+                        "color": "#8f2e2e",
+                        "value": 8
+                      },
+                      {
+                        "color": "#6a1b9a",
+                        "value": 11
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "textMode": "value",
+                "orientation": "auto",
+                "wideLayout": true,
+                "showPercentChange": false,
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-207": {
+        "kind": "Panel",
+        "spec": {
+          "id": 207,
+          "title": "Sun · fastest route",
+          "description": "",
+          "links": [],
+          "transparent": false,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT sun_minutes AS v FROM (SELECT * FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) WHERE variant='fastest')"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "gauge",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "m",
+                  "decimals": 1,
+                  "min": 0,
+                  "max": 10,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "#1f8f6c",
+                        "value": null
+                      },
+                      {
+                        "color": "#f1c40f",
+                        "value": 2
+                      },
+                      {
+                        "color": "#e67e22",
+                        "value": 5
+                      },
+                      {
+                        "color": "#e74c3c",
+                        "value": 8
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "showThresholdMarkers": true,
+                "showThresholdLabels": false,
+                "orientation": "auto",
+                "sizing": "auto",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-208": {
+        "kind": "Panel",
+        "spec": {
+          "id": 208,
+          "title": "Sun · more-shade route",
+          "description": "",
+          "links": [],
+          "transparent": false,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT sun_minutes AS v FROM (SELECT * FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) WHERE variant='shade')"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "gauge",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "m",
+                  "decimals": 1,
+                  "min": 0,
+                  "max": 10,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "#1f8f6c",
+                        "value": null
+                      },
+                      {
+                        "color": "#f1c40f",
+                        "value": 2
+                      },
+                      {
+                        "color": "#e67e22",
+                        "value": 5
+                      },
+                      {
+                        "color": "#e74c3c",
+                        "value": 8
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "showThresholdMarkers": true,
+                "showThresholdLabels": false,
+                "orientation": "auto",
+                "sizing": "auto",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-209": {
+        "kind": "Panel",
+        "spec": {
+          "id": 209,
+          "title": "Shade Go / No-Go evidence",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT variant, walking_minutes, sun_minutes, feels_like FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)))"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "const s = context.panel.data.series[0];\nconst col = n => Array.from(s?.fields.find(f => f.name === n)?.values ?? []);\nconst vs = col('variant');\nif (!vs.length) throw new Error('No route for this selection');\nconst g = (v, n) => Number(col(n)[vs.indexOf(v)]);\nconst fs = g('fastest', 'sun_minutes'), ss = g('shade', 'sun_minutes'), sw = g('shade', 'walking_minutes');\nconst feels = Number(col('feels_like')[0]);\nconst shadeShare = Math.round(100 * (1 - ss / Math.max(sw, 0.01)));\nconst saved = fs > 0 ? Math.round(100 * Math.max(0, fs - ss) / fs) : 0;\nconst comfort = Math.round(Math.max(0, Math.min(100, 100 - (feels - 26) * 7)));\nconst mk = (value, name, color, y) => ({ value, name, itemStyle: { color, shadowBlur: 12, shadowColor: color },\n  title: { offsetCenter: ['0%', `${y}%`] }, detail: { offsetCenter: ['0%', `${y + 13}%`] } });\nreturn {\n  backgroundColor: 'transparent',\n  series: [{\n    type: 'gauge', startAngle: 90, endAngle: -270, pointer: { show: false }, radius: '88%',\n    progress: { show: true, overlap: false, roundCap: true, clip: false },\n    axisLine: { lineStyle: { width: 16, color: [[1, '#13263a']] } },\n    splitLine: { show: false }, axisTick: { show: false }, axisLabel: { show: false },\n    data: [mk(shadeShare, 'Shade on route', '#49d9df', -34), mk(saved, 'Sun avoided', '#ffbf61', -6), mk(comfort, 'Heat comfort', '#f4eee2', 22)],\n    title: { fontSize: 11, color: '#9fb3c8' },\n    detail: { fontSize: 15, fontWeight: 700, color: 'inherit', formatter: '{value}%' }\n  }]\n};\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-210": {
+        "kind": "Panel",
+        "spec": {
+          "id": 210,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT 1 AS x"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "const w = context.panel.chart.getWidth(), h = context.panel.chart.getHeight();\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2', muted = '#9fb3c8';\nconst cards = [[15, 'Early / late'], [30, 'Mid-morning'], [60, 'Late morning'], [85, 'Noon, summer']];\nconst pad = 12, gap = 10, cw = (w - pad * 2 - gap * 3) / 4, ch = h - 64;\nconst g = [{ type: 'text', left: 'center', top: 8, style: { text: 'HOW SUN HEIGHT CHANGES A 10 m SHADOW', fill: muted, font: '700 11px sans-serif', letterSpacing: 1.5 } }];\ncards.forEach(([el, lab], i) => {\n  const x = pad + i * (cw + gap), y = 30, L = 10 / Math.tan(el * Math.PI / 180);\n  const ground = y + ch * 0.62, bw = cw * 0.16, bh = ch * 0.34, k = bh / 10;\n  const sl = Math.min(cw - bw - 16, L * k);\n  g.push(\n    { type: 'rect', left: x, top: y, shape: { width: cw, height: ch, r: 8 }, style: { fill: 'rgba(255,255,255,0.03)', stroke: 'rgba(255,255,255,0.08)' } },\n    { type: 'rect', shape: { x: x + 8 + bw, y: ground - 3, width: sl, height: 6 }, style: { fill: cyan, shadowBlur: 8, shadowColor: cyan } },\n    { type: 'rect', shape: { x: x + 8, y: ground - bh, width: bw, height: bh }, style: { fill: '#d9e6ee' } },\n    { type: 'line', shape: { x1: x + 8, y1: ground, x2: x + cw - 8, y2: ground }, style: { stroke: 'rgba(244,238,226,0.3)' } },\n    { type: 'circle', shape: { cx: x + cw - 14 - (cw - 30) * Math.cos(el * Math.PI / 180) * 0.2, cy: ground - (ch * 0.5) * Math.sin(el * Math.PI / 180), r: 7 }, style: { fill: amber, shadowBlur: 14, shadowColor: amber } },\n    { type: 'text', left: x + 8, top: ground + 10, style: { text: `Sun ${el}°`, fill: ivory, font: '700 14px sans-serif' } },\n    { type: 'text', left: x + 8, top: ground + 28, style: { text: `${L.toFixed(L < 2 ? 1 : 0)} m shadow`, fill: cyan, font: '12px sans-serif' } },\n    { type: 'text', left: x + 8, top: ground + 44, style: { text: lab, fill: muted, font: '10px sans-serif' } });\n});\nconst lg = { type: 'linear', x: 0, y: 0, x2: 1, y2: 0, colorStops: [{ offset: 0, color: cyan }, { offset: 1, color: amber }] };\ng.push({ type: 'rect', left: 'center', bottom: 10, shape: { width: Math.min(300, w * 0.6), height: 6, r: 3 }, style: { fill: lg } },\n  { type: 'text', left: w / 2 - Math.min(300, w * 0.6) / 2 - 56, bottom: 6, style: { text: 'LONG SHADE', fill: muted, font: '9px sans-serif' } },\n  { type: 'text', left: w / 2 + Math.min(300, w * 0.6) / 2 + 8, bottom: 6, style: { text: 'NO SHADE', fill: muted, font: '9px sans-serif' } });\nreturn { backgroundColor: 'transparent', graphic: g };\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-211": {
+        "kind": "Panel",
+        "spec": {
+          "id": 211,
+          "title": "Both routes · live shade",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT sr_map_payload(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) AS payload, extract(epoch FROM coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)))*1000 AS dep_ms"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "function sunElevation(ms, lat, lon) {\n  const n = ms / 86400000 + 2440587.5 - 2451545.0;\n  const rad = Math.PI / 180;\n  const L = (280.46 + 0.9856474 * n) % 360;\n  const g = (357.528 + 0.9856003 * n) * rad;\n  const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;\n  const eps = 23.439 * rad;\n  const dec = Math.asin(Math.sin(eps) * Math.sin(lam));\n  const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));\n  const gmst = (280.46061837 + 360.98564736629 * n) % 360;\n  const H = (gmst + lon) * rad - ra;\n  const la = lat * rad;\n  return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H)) / rad;\n}\n\nconst fields = context.panel.data.series[0]?.fields;\nconst raw = fields?.find(f => f.name === 'payload')?.values[0];\nif (raw == null) throw new Error('Route map unavailable for this selection');\nconst d = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst depMs = Number(fields.find(f => f.name === 'dep_ms')?.values[0] ?? Date.now());\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2', muted = '#9fb3c8', neutral = '#8aa0b4', bg = '#071525';\nconst [lon0, lat0] = d.start.coordinate;\nconst night = sunElevation(depMs, lat0, lon0) <= 3;\nconst routes = (d.routes || []).filter(r => r.points?.length > 1);\nif (!routes.length) throw new Error('No route geometry for this selection');\nconst key = r => r.points.map(p => `${p[0].toFixed(6)},${p[1].toFixed(6)}`).join(';');\nconst same = routes.length === 2 && key(routes[0]) === key(routes[1]);\nconst shown = same ? [routes.find(r => r.variant === 'fastest') || routes[0]] : routes;\nconst pts = shown.flatMap(r => r.points).concat([[...d.start.coordinate], [...d.end.coordinate]]);\nconst xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);\nconst span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));\nconst pad = Math.max(0.0008, span * 0.12);\nconst mapName = `shaderoute-area-${d.start.name}-${d.end.name}`;\ncontext.echarts.registerMap(mapName, {\n  type: 'FeatureCollection',\n  features: [{ type: 'Feature', properties: { name: 'Model coverage' }, geometry: d.coverage }, ...(d.buildings || [])]\n});\nconst series = [{\n  type: 'lines', coordinateSystem: 'geo', polyline: true, silent: true, z: 1,\n  data: (d.network || []).map(coords => ({ coords })), lineStyle: { color: ivory, width: 1, opacity: 0.12 }\n}];\nshown.forEach(r => {\n  const dashed = !same && r.variant === 'shade';\n  const segs = r.points.slice(0, -1).map((p, i) => ({\n    coords: [p.slice(0, 2), r.points[i + 1].slice(0, 2)],\n    lineStyle: { color: night ? neutral : (p[3] ? cyan : amber) }\n  }));\n  series.push(\n    { type: 'lines', coordinateSystem: 'geo', silent: true, z: 2, data: segs.map(s => ({ coords: s.coords })), lineStyle: { color: '#02080f', width: 11, opacity: 0.9 } },\n    { type: 'lines', coordinateSystem: 'geo', silent: true, z: 3, data: segs, lineStyle: { width: 6, opacity: 1, type: dashed ? [8, 6] : 'solid', cap: 'round', shadowBlur: 14, shadowColor: 'rgba(73,217,223,0.55)' } }\n  );\n  series.push({ type: 'lines', coordinateSystem: 'geo', polyline: true, silent: true, z: 5,\n    data: [{ coords: r.points.map(p => p.slice(0, 2)) }], lineStyle: { width: 0, opacity: 0 },\n    effect: { show: true, period: 5, trailLength: 0.35, symbol: 'circle', symbolSize: 7, color: night ? '#c9d6e2' : (r.variant === 'shade' ? cyan : amber) } });\n  const mid = r.points[Math.floor(r.points.length * (r.variant === 'shade' ? 0.62 : 0.38))];\n  series.push({\n    type: 'scatter', coordinateSystem: 'geo', z: 6, symbolSize: 0, silent: true,\n    data: [{ value: mid.slice(0, 2) }],\n    label: { show: true, formatter: same ? 'Both options · same route' : (r.variant === 'shade' ? 'More shade' : 'Fastest'),\n      color: bg, backgroundColor: same ? ivory : (r.variant === 'shade' ? cyan : amber),\n      padding: [4, 8], borderRadius: 4, fontWeight: 700, fontSize: 12, position: r.variant === 'shade' ? 'right' : 'left', distance: 10 }\n  });\n});\nseries.push({\n  type: 'scatter', coordinateSystem: 'geo', z: 7, symbolSize: 14,\n  itemStyle: { color: ivory, borderColor: bg, borderWidth: 3 },\n  label: { show: true, position: 'top', distance: 8, color: ivory, fontSize: 13, fontWeight: 600,\n    backgroundColor: 'rgba(7,21,37,0.85)', padding: [3, 6], borderRadius: 3, formatter: p => p.name },\n  data: [{ name: `Start · ${d.start.name}`, value: d.start.coordinate }, { name: `End · ${d.end.name}`, value: d.end.coordinate }]\n});\nconst when = new Date(depMs).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });\nconst legend = night\n  ? [{ type: 'text', left: 20, bottom: 14, style: { text: 'After dark · showing route shapes only', fill: muted, font: '12px sans-serif' } }]\n  : [\n    { type: 'line', left: 20, bottom: 20, shape: { x1: 0, y1: 0, x2: 28, y2: 0 }, style: { stroke: ivory, lineWidth: 3 } },\n    { type: 'text', left: 54, bottom: 13, style: { text: 'Fastest', fill: ivory, font: '12px sans-serif' } },\n    { type: 'line', left: 112, bottom: 20, shape: { x1: 0, y1: 0, x2: 28, y2: 0 }, style: { stroke: ivory, lineWidth: 3, lineDash: [6, 4] } },\n    { type: 'text', left: 146, bottom: 13, style: { text: 'More shade', fill: ivory, font: '12px sans-serif' } },\n    { type: 'rect', left: 230, bottom: 14, shape: { width: 12, height: 12 }, style: { fill: cyan } },\n    { type: 'text', left: 248, bottom: 13, style: { text: 'Shade', fill: ivory, font: '12px sans-serif' } },\n    { type: 'rect', left: 298, bottom: 14, shape: { width: 12, height: 12 }, style: { fill: amber } },\n    { type: 'text', left: 316, bottom: 13, style: { text: 'Direct sun', fill: ivory, font: '12px sans-serif' } }\n  ];\nreturn {\n  backgroundColor: bg, animation: true,\n  aria: { enabled: true, label: { description: `Walking routes from ${d.start.name} to ${d.end.name} at ${when} IST.` } },\n  geo: {\n    map: mapName, roam: true, aspectScale: Math.cos(lat0 * Math.PI / 180), silent: true,\n    left: 16, right: 16, top: 50, bottom: 44,\n    boundingCoords: [[Math.min(...xs) - pad, Math.max(...ys) + pad], [Math.max(...xs) + pad, Math.min(...ys) - pad]],\n    itemStyle: { areaColor: '#0c2136', borderColor: '#1f3d59', borderWidth: 0.6 }, emphasis: { disabled: true }\n  },\n  graphic: [\n    { type: 'text', left: 20, top: 16, style: { text: same ? `One route · departing ${when} IST` : `Both routes · departing ${when} IST`, fill: ivory, font: '600 16px sans-serif' } },\n    { type: 'text', right: 20, top: 18, style: { text: 'Drag to pan · scroll to zoom', fill: muted, font: '11px sans-serif' } },\n    ...legend\n  ].map(e => ({ ...e, z: 100 })),\n  series\n};\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-212": {
+        "kind": "Panel",
+        "spec": {
+          "id": 212,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT extract(epoch FROM coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)))*1000 AS dep_ms"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "function sunPos(ms, lat, lon) {\n  const n = ms / 86400000 + 2440587.5 - 2451545.0, rad = Math.PI / 180;\n  const L = (280.46 + 0.9856474 * n) % 360, g = (357.528 + 0.9856003 * n) * rad;\n  const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad, eps = 23.439 * rad;\n  const dec = Math.asin(Math.sin(eps) * Math.sin(lam));\n  const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));\n  const H = ((280.46061837 + 360.98564736629 * n) % 360 + lon) * rad - ra, la = lat * rad;\n  const el = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H)) / rad;\n  const az = (Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(la) - Math.tan(dec) * Math.cos(la)) / rad + 180 + 360) % 360;\n  return { el, az };\n}\n\nconst v = context.panel.data.series[0]?.fields.find(f => f.name === 'dep_ms')?.values[0];\nconst dep = Number(v ?? Date.now());\nconst lat = 13.05, lon = 80.24;\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2', muted = '#9fb3c8';\nconst w = context.panel.chart.getWidth(), h = context.panel.chart.getHeight();\nconst istMid = (() => { const d = new Date(dep + 5.5 * 3600e3); d.setUTCHours(0, 0, 0, 0); return d.getTime() - 5.5 * 3600e3; })();\nlet rise = null, set = null, prev = sunPos(istMid, lat, lon).el;\nfor (let m = 2; m <= 1440; m += 2) {\n  const t = istMid + m * 60e3, e = sunPos(t, lat, lon).el;\n  if (prev < -0.833 && e >= -0.833) rise = t;\n  if (prev >= -0.833 && e < -0.833) set = t;\n  prev = e;\n}\nconst p = sunPos(dep, lat, lon);\nconst fmt = t => (t ? new Date(t).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : '—');\nconst compass = a => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(((a % 360) / 45)) % 8];\nconst cx = w / 2, baseY = h * 0.56, R = Math.min(w * 0.40, h * 0.42);\nconst frac = rise && set ? (dep - rise) / (set - rise) : 0.5;\nconst ang = Math.PI * (1 - Math.min(1.08, Math.max(-0.08, frac)));\nconst up = p.el > 0;\nconst sx = cx + R * Math.cos(ang), sy = baseY - R * Math.sin(ang) * (up ? 1 : -0.25);\nconst arcPts = Array.from({ length: 61 }, (_, i) => { const a = Math.PI * (1 - i / 60); return [cx + R * Math.cos(a), baseY - R * Math.sin(a)]; });\nconst shadow10 = up && p.el > 1 ? 10 / Math.tan(p.el * Math.PI / 180) : null;\nconst sunColor = up ? amber : '#8aa0b4';\nreturn {\n  backgroundColor: {\n    type: 'linear', x: 0, y: 0, x2: 0, y2: 1,\n    colorStops: up ? [{ offset: 0, color: '#123a5c' }, { offset: 0.56, color: '#0a2136' }, { offset: 1, color: '#050d18' }]\n                   : [{ offset: 0, color: '#03060e' }, { offset: 1, color: '#071525' }]\n  },\n  aria: { enabled: true, label: { description: `Sun ${p.el.toFixed(0)} degrees above horizon at departure.` } },\n  graphic: [\n    { type: 'text', left: 18, top: 14, style: { text: 'SUN CLOCK', fill: cyan, font: '700 12px sans-serif', letterSpacing: 2 } },\n    { type: 'polyline', shape: { points: arcPts }, style: { stroke: 'rgba(244,238,226,0.35)', lineWidth: 1.5, lineDash: [4, 5] } },\n    { type: 'line', shape: { x1: cx - R - 14, y1: baseY, x2: cx + R + 14, y2: baseY }, style: { stroke: ivory, lineWidth: 1.5, opacity: 0.6 } },\n    { type: 'circle', shape: { cx: sx, cy: sy, r: 16 }, z: 10,\n      style: { fill: sunColor, shadowBlur: 30, shadowColor: sunColor },\n      keyframeAnimation: { duration: 2400, loop: true, keyframes: [\n        { percent: 0.5, style: { shadowBlur: 70 }, shape: { r: 18 } }, { percent: 1, style: { shadowBlur: 30 }, shape: { r: 16 } } ] } },\n    { type: 'text', left: cx - R - 14, top: baseY + 8, style: { text: `↑ ${fmt(rise)}`, fill: muted, font: '12px sans-serif' } },\n    { type: 'text', right: w - (cx + R + 14), top: baseY + 8, style: { text: `${fmt(set)} ↓`, fill: muted, font: '12px sans-serif', align: 'right' } },\n    { type: 'text', left: 'center', top: baseY + 34, style: {\n      text: up ? `${p.el.toFixed(0)}° high` : 'Sun is down', fill: up ? ivory : muted, font: `800 ${Math.max(22, Math.min(36, w / 9))}px sans-serif`, align: 'center' } },\n    { type: 'text', left: 'center', top: baseY + 34 + Math.max(22, Math.min(36, w / 9)) + 10, style: {\n      text: up ? `Sun in the ${compass(p.az)} · shadows fall ${compass(p.az + 180)}` : 'No shadows to use · every street is dark',\n      fill: up ? cyan : muted, font: '14px sans-serif', align: 'center' } },\n    { type: 'text', left: 'center', bottom: 16, style: {\n      text: shadow10 ? `A 10 m building casts a ${shadow10 > 200 ? '200+' : shadow10.toFixed(0)} m shadow now` : ' ',\n      fill: muted, font: '12px sans-serif', align: 'center' } }\n  ]\n};\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-213": {
+        "kind": "Panel",
+        "spec": {
+          "id": 213,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT variant, walking_minutes, sun_minutes, feels_like, uv, weather_updated,\n extract(epoch FROM coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)))*1000 AS dep_ms\n FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)))"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "function sunElevation(ms, lat, lon) {\n  const n = ms / 86400000 + 2440587.5 - 2451545.0;\n  const rad = Math.PI / 180;\n  const L = (280.46 + 0.9856474 * n) % 360;\n  const g = (357.528 + 0.9856003 * n) * rad;\n  const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;\n  const eps = 23.439 * rad;\n  const dec = Math.asin(Math.sin(eps) * Math.sin(lam));\n  const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));\n  const gmst = (280.46061837 + 360.98564736629 * n) % 360;\n  const H = (gmst + lon) * rad - ra;\n  const la = lat * rad;\n  return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H)) / rad;\n}\n\nconst s = context.panel.data.series[0];\nconst col = n => Array.from(s?.fields.find(f => f.name === n)?.values ?? []);\nconst variants = col('variant');\nif (!variants.length) throw new Error('No route found for this start and end. Try another pair.');\nconst row = v => {\n  const i = variants.indexOf(v);\n  if (i < 0) throw new Error(`Missing ${v} route`);\n  return { walk: Number(col('walking_minutes')[i]), sun: Number(col('sun_minutes')[i]) };\n};\nconst fast = row('fastest'), shade = row('shade');\nconst depMs = Number(col('dep_ms')[0]);\nconst feels = col('feels_like')[0], uv = col('uv')[0], updated = col('weather_updated')[0];\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2', muted = '#9fb3c8', bg = '#071525', card = '#0c2136';\nconst w = context.panel.chart.getWidth(), h = context.panel.chart.getHeight();\nconst pad = 22, inner = w - pad * 2;\nconst sunUp = sunElevation(depMs, 13.05, 80.24) > 3;\nconst saving = fast.sun - shade.sun, extra = shade.walk - fast.walk;\nconst same = Math.abs(saving) < 0.05 && Math.abs(extra) < 0.05;\nconst fmt = m => (m < 1 ? `${Math.round(m * 60)} sec` : `${m.toFixed(1)} min`);\nlet kicker, head, sub, tone;\nif (!sunUp) {\n  kicker = 'AFTER DARK'; head = 'No direct sun to compare';\n  sub = 'The sun is below the horizon at this time. Pick a daytime departure hour.'; tone = muted;\n} else if (same) {\n  kicker = 'ONE ROUTE'; head = 'Same route either way';\n  sub = `${fmt(fast.sun)} of modelled direct sun on this walk.`; tone = ivory;\n} else if (saving < 0.5) {\n  kicker = 'FASTEST ROUTE IS FINE'; head = 'Under 30 sec less sun';\n  sub = 'The more-shade route barely helps at this hour.'; tone = amber;\n} else {\n  kicker = 'TAKE THE MORE-SHADE ROUTE'; head = `${fmt(saving)} less sun`;\n  sub = extra > 0.05 ? `for ${fmt(extra)} of extra walking` : 'with no extra walking'; tone = cyan;\n}\nconst when = new Date(depMs).toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });\nconst big = Math.max(24, Math.min(44, inner / 8.5));\nconst g = [\n  { type: 'text', left: pad, top: 18, style: { text: `YOUR WALK · ${when} IST`, fill: muted, font: '600 12px sans-serif' } },\n  { type: 'text', left: pad, top: 44, style: { text: kicker, fill: tone, font: '700 13px sans-serif' } },\n  { type: 'text', left: pad, top: 66, style: { text: head, fill: ivory, font: `700 ${big}px sans-serif`, width: inner, overflow: 'break' } },\n  { type: 'text', left: pad, top: 72 + big * 1.25, style: { text: sub, fill: ivory, font: '16px sans-serif', width: inner, overflow: 'break', lineHeight: 22 } }\n];\nconst cardTop = 130 + big * 1.25, gap = 12, cw = (inner - gap) / 2, ch = 112;\n[['FASTEST', fast, amber, 'solid line'], ['MORE SHADE', shade, cyan, 'dashed line']].forEach(([label, r, c, line], i) => {\n  const x = pad + i * (cw + gap);\n  g.push(\n    { type: 'rect', left: x, top: cardTop, shape: { width: cw, height: ch, r: 10 }, style: { fill: card, stroke: c, lineWidth: 1.5 } },\n    { type: 'text', left: x + 14, top: cardTop + 12, style: { text: label, fill: c, font: '700 12px sans-serif' } },\n    { type: 'text', left: x + 14, top: cardTop + 34, style: { text: `${r.walk.toFixed(1)} min walk`, fill: ivory, font: `600 ${cw < 150 ? 15 : 19}px sans-serif` } },\n    { type: 'text', left: x + 14, top: cardTop + 62, style: { text: sunUp ? `${r.sun.toFixed(1)} min in sun` : 'no direct sun', fill: sunUp ? c : muted, font: `${cw < 150 ? 13 : 16}px sans-serif` } },\n    { type: 'text', left: x + 14, top: cardTop + 88, style: { text: `Map: ${line}`, fill: muted, font: '11px sans-serif' } }\n  );\n});\nconst stale = !updated || Date.now() - Number(updated) > 2 * 3600 * 1000;\nconst updText = updated ? new Date(Number(updated)).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : 'unavailable';\nconst weather = [\n  feels != null ? `Feels like ${Number(feels).toFixed(1)} °C` : null,\n  uv != null ? `UV ${Number(uv).toFixed(1)}` : null\n].filter(Boolean).join(' · ');\ng.push(\n  { type: 'text', left: pad, top: cardTop + ch + 18, style: { text: weather || 'Weather unavailable', fill: ivory, font: '14px sans-serif' } },\n  { type: 'text', left: pad, top: cardTop + ch + 40, style: { text: stale ? `Weather update delayed · last ${updText} IST` : `Weather updated ${updText} IST`, fill: stale ? amber : muted, font: '12px sans-serif' } },\n  { type: 'text', left: pad, bottom: 14, style: { text: 'Modelled sun exposure · not safety advice', fill: muted, font: '11px sans-serif' } }\n);\nreturn { backgroundColor: bg, animation: false, aria: { enabled: true, label: { description: `${kicker}. ${head}. ${sub}` } }, graphic: g };\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-231": {
+        "kind": "Panel",
+        "spec": {
+          "id": 231,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "mode": "html",
+                "content": "<div style=\"font-family:Inter,Arial,sans-serif;color:#f4eee2;font-size:15px;font-weight:700;padding-top:6px;border-bottom:1px solid #1f3d59\">⌄ Understanding the heat</div>",
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-214": {
+        "kind": "Panel",
+        "spec": {
+          "id": 214,
+          "title": "Feels like vs UV",
+          "description": "",
+          "links": [],
+          "transparent": false,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "SELECT ts AS time, apparent_temperature AS \"Feels like\", temperature AS \"Temperature\", uv_index AS \"UV\"\n FROM weather_hourly WHERE scenario='live' AND $__timeFilter(ts) ORDER BY ts LIMIT 72"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "celsius",
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "#9fb3c8"
+                  },
+                  "custom": {
+                    "lineWidth": 2,
+                    "fillOpacity": 8,
+                    "showPoints": "never",
+                    "lineInterpolation": "smooth",
+                    "axisColorMode": "text",
+                    "spanNulls": true
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Feels like"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "#ffbf61"
+                        }
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 3
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "UV"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "custom.axisPlacement",
+                        "value": "right"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "#49d9df"
+                        }
+                      },
+                      {
+                        "id": "custom.lineStyle",
+                        "value": {
+                          "fill": "dash",
+                          "dash": [
+                            6,
+                            4
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-215": {
+        "kind": "Panel",
+        "spec": {
+          "id": 215,
+          "title": "How much hotter it feels than the thermometer",
+          "description": "",
+          "links": [],
+          "transparent": false,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "SELECT ts AS time, apparent_temperature - temperature AS \"Humidity heat gap\" FROM weather_hourly WHERE scenario='live' AND $__timeFilter(ts) ORDER BY ts LIMIT 72"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "celsius",
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "#e8633a"
+                  },
+                  "custom": {
+                    "lineWidth": 2,
+                    "fillOpacity": 30,
+                    "gradientMode": "opacity",
+                    "showPoints": "never",
+                    "lineInterpolation": "smooth",
+                    "spanNulls": true
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "calcs": []
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-216": {
+        "kind": "Panel",
+        "spec": {
+          "id": 216,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT h AS hour, p.variant, p.sun_minutes,\n extract(hour FROM coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)) AT TIME ZONE 'Asia/Kolkata') AS sel\n FROM generate_series(6,18) h CROSS JOIN LATERAL sr_summary(${start:sqlstring},${end:sqlstring},\n (((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + h*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')) p\n ORDER BY h, p.variant"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "const s = context.panel.data.series[0];\nconst col = n => Array.from(s?.fields.find(f => f.name === n)?.values ?? []);\nconst hours = col('hour').map(Number), variants = col('variant'), sun = col('sun_minutes').map(Number);\nif (!hours.length) throw new Error('Departure-hour model unavailable');\nconst sel = Number(col('sel')[0]);\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2', muted = '#9fb3c8', bg = '#071525';\nconst H = Array.from({ length: 13 }, (_, i) => i + 6), hh = h => `${String(h).padStart(2, '0')}:00`;\nconst val = (v, h) => { const i = hours.findIndex((x, k) => x === h && variants[k] === v); return i < 0 ? null : +sun[i].toFixed(2); };\nconst fast = H.map(h => val('fastest', h)), shade = H.map(h => val('shade', h));\nconst day = H.map((h, i) => [h, shade[i]]).filter(([h, v]) => h >= 8 && h <= 17 && v != null);\nconst best = day.length ? day.reduce((a, b) => (b[1] < a[1] ? b : a)) : null;\nconst worst = H.map((h, i) => [h, fast[i]]).filter(([h, v]) => v != null).reduce((a, b) => (b[1] > a[1] ? b : a), [null, -1]);\nconst selLabel = Number.isFinite(sel) ? hh(Math.min(18, Math.max(6, sel))) : null;\nconst bar = (name, data, color) => ({ name, type: 'bar', data, barGap: '10%', barMaxWidth: 26,\n  itemStyle: { color, borderRadius: [4, 4, 0, 0], shadowBlur: 8, shadowColor: color } });\nconst shadeS = bar('More shade', shade, cyan);\nif (selLabel) shadeS.markLine = { symbol: 'none', silent: true, lineStyle: { color: ivory, type: 'dotted', width: 1.5 },\n  label: { formatter: 'Your departure', color: ivory, position: 'end' }, data: [{ xAxis: selLabel }] };\nreturn {\n  backgroundColor: bg,\n  title: { left: 20, top: 10, text: 'Sun on your walk, by departure hour', textStyle: { color: ivory, fontSize: 16 },\n    subtext: best ? `Least sun 08:00–17:00: ${hh(best[0])} (${best[1].toFixed(1)} min)   ·   Most sun: ${worst[0] != null ? hh(worst[0]) : '—'}` : 'No daytime hours available',\n    subtextStyle: { color: muted, fontSize: 12 } },\n  legend: { right: 20, top: 14, textStyle: { color: ivory } },\n  tooltip: { trigger: 'axis', valueFormatter: v => (v == null ? '—' : `${Number(v).toFixed(1)} min in sun`) },\n  grid: { left: 44, right: 20, top: 78, bottom: 30 },\n  xAxis: { type: 'category', data: H.map(hh), axisLabel: { color: ivory }, axisLine: { lineStyle: { color: '#2a4865' } } },\n  yAxis: { type: 'value', axisLabel: { color: ivory, formatter: '{value}m' }, splitLine: { lineStyle: { color: '#19334c' } } },\n  series: [bar('Fastest', fast, amber), shadeS]\n};\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-232": {
+        "kind": "Panel",
+        "spec": {
+          "id": 232,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "mode": "html",
+                "content": "<div style=\"font-family:Inter,Arial,sans-serif;color:#f4eee2;font-size:15px;font-weight:700;padding-top:6px;border-bottom:1px solid #1f3d59\">⌄ Replay the walk</div>",
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-217": {
+        "kind": "Panel",
+        "spec": {
+          "id": 217,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT sr_payload(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) AS payload, extract(epoch FROM coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)))*1000 AS dep_ms"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "function sunElevation(ms, lat, lon) {\n  const n = ms / 86400000 + 2440587.5 - 2451545.0;\n  const rad = Math.PI / 180;\n  const L = (280.46 + 0.9856474 * n) % 360;\n  const g = (357.528 + 0.9856003 * n) * rad;\n  const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;\n  const eps = 23.439 * rad;\n  const dec = Math.asin(Math.sin(eps) * Math.sin(lam));\n  const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));\n  const gmst = (280.46061837 + 360.98564736629 * n) % 360;\n  const H = (gmst + lon) * rad - ra;\n  const la = lat * rad;\n  return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H)) / rad;\n}\n\nconst fields = context.panel.data.series[0]?.fields;\nconst raw = fields?.find(f => f.name === 'payload')?.values[0];\nif (raw == null) throw new Error('Replay data unavailable');\nconst d = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst depMs = Number(fields.find(f => f.name === 'dep_ms')?.values[0] ?? Date.now());\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2', muted = '#9fb3c8', neutral = '#8aa0b4', bg = '#071525', card = '#0c2136';\nconst SPEED = 80; // metres per minute = 4.8 km/h, same as the model\nconst routes = ['fastest', 'shade'].map(v => {\n  const r = d.routes.find(x => x.variant === v);\n  if (!r?.points?.length) throw new Error(`Missing ${v} route samples`);\n  return { v, pts: r.points, total: r.points.at(-1)[2], sumSun: d.summary?.find(x => x.variant === v)?.sun_minutes };\n});\nconst lat0 = routes[0].pts[0][1], lon0 = routes[0].pts[0][0];\nconst night = sunElevation(depMs, lat0, lon0) <= 3;\nconst w = context.panel.chart.getWidth(), h = context.panel.chart.getHeight();\nconst side = w >= 760, pad = 22, gap = 18, top = 64, footer = 90;\nconst cellW = side ? (w - pad * 2 - gap) / 2 : w - pad * 2;\nconst cellH = side ? h - top - footer - 40 : (h - top - 40 - footer * 2) / 2;\nconst m = p => [(p[0] - lon0) * Math.cos(lat0 * Math.PI / 180) * 111320, (p[1] - lat0) * 111320];\nroutes.forEach(r => {\n  r.xy = r.pts.map(m);\n  r.minX = Math.min(...r.xy.map(p => p[0])); r.maxX = Math.max(...r.xy.map(p => p[0]));\n  r.minY = Math.min(...r.xy.map(p => p[1])); r.maxY = Math.max(...r.xy.map(p => p[1]));\n});\nconst scale = Math.min(...routes.map(r => Math.min((cellW - 40) / Math.max(30, r.maxX - r.minX), (cellH - 30) / Math.max(30, r.maxY - r.minY))));\nroutes.forEach((r, i) => {\n  r.x0 = pad + (side ? i * (cellW + gap) : 0);\n  r.y0 = top + (side ? 0 : i * (cellH + footer + 30));\n  const ox = r.x0 + (cellW - (r.maxX - r.minX) * scale) / 2, oy = r.y0 + 30 + (cellH - 30 + (r.maxY - r.minY) * scale) / 2;\n  r.px = r.xy.map(([x, y]) => [ox + (x - r.minX) * scale, oy - (y - r.minY) * scale]);\n});\nconst colorOf = shaded => (night ? neutral : (shaded ? cyan : amber));\nfunction at(r, dist) {\n  let sun = 0, i = 0;\n  for (let k = 0; k < r.pts.length - 1; k++) {\n    const a = r.pts[k][2], b = r.pts[k + 1][2];\n    if (!r.pts[k][3]) sun += Math.max(0, Math.min(dist, b) - a) / SPEED;\n    if (a <= dist) i = k;\n  }\n  const a = r.pts[i], b = r.pts[i + 1] || a;\n  const f = b[2] > a[2] ? Math.min(1, Math.max(0, (dist - a[2]) / (b[2] - a[2]))) : 0;\n  const p0 = r.px[i], p1 = r.px[i + 1] || p0;\n  return { sun, x: p0[0] + (p1[0] - p0[0]) * f, y: p0[1] + (p1[1] - p0[1]) * f, shaded: a[3] };\n}\nroutes.forEach(r => {\n  const end = at(r, r.total).sun;\n  if (r.sumSun != null && Math.abs(end - r.sumSun) > 0.05) throw new Error('Replay counter does not match the route total');\n  r.sunTotal = end;\n});\n\nconst segSeries = routes.map(r => ({ type: 'lines', coordinateSystem: 'cartesian2d', silent: true, z: 3,\n  lineStyle: { width: 6, cap: 'round' },\n  data: r.pts.slice(0, -1).map((p, k) => ({ coords: [r.px[k], r.px[k + 1]], lineStyle: { color: colorOf(p[3]) } })) }));\nconst rbData = [];\nroutes.forEach(r => {\n  r.rb = r.y0 + cellH + 48; r.rw = cellW - 28;\n  r.pts.slice(0, -1).forEach((p, k) => {\n    const x1 = r.x0 + 14 + p[2] / r.total * r.rw, x2 = r.x0 + 14 + r.pts[k + 1][2] / r.total * r.rw;\n    if (x2 > x1) rbData.push({ coords: [[x1, r.rb + 6], [x2 + 0.5, r.rb + 6]], lineStyle: { color: colorOf(p[3]) } });\n  });\n});\nconst tMax = Math.max(...routes.map(r => r.total)) / SPEED, STEPS = 60;\nconst times = Array.from({ length: STEPS + 1 }, (_, k) => tMax * k / STEPS);\nconst label = t => `${Math.floor(t)}:${String(Math.round((t % 1) * 60)).padStart(2, '0')}`;\nconst frame = t => {\n  const st = routes.map(r => { const dist = Math.min(r.total, t * SPEED); return { r, dist, s: at(r, dist), done: dist >= r.total }; });\n  return {\n    series: [{}, {}, {},\n      { data: st.map(o => ({ value: [o.s.x, o.s.y], itemStyle: { color: colorOf(o.s.shaded) } })) },\n      { data: st.map(o => { const mx = o.r.x0 + 14 + o.dist / o.r.total * o.r.rw; return { coords: [[mx, o.r.rb - 4], [mx, o.r.rb + 16]] }; }) }],\n    graphic: [\n      { id: 'h1', type: 'text', left: pad, top: 12, style: { text: 'Both walkers leave together. Press play.', fill: ivory, font: '600 17px sans-serif' } },\n      { id: 'h2', type: 'text', left: pad, top: 36, style: { text: 'Walking pace 4.8 km/h · counters use the same 5 m samples as the totals', fill: muted, font: '12px sans-serif' } },\n      ...st.flatMap((o, i) => [\n        { id: `t${i}`, type: 'text', left: o.r.x0 + 14, top: o.r.y0 + 8, style: { text: `${o.r.v === 'shade' ? 'MORE SHADE' : 'FASTEST'} · ${(o.r.total / SPEED).toFixed(1)} min walk`, fill: o.r.v === 'shade' ? cyan : amber, font: '700 13px sans-serif' } },\n        { id: `l${i}`, type: 'text', left: o.r.x0 + 14, top: o.r.rb - 20, style: { text: 'Shade along the walk', fill: muted, font: '11px sans-serif' } },\n        { id: `c${i}`, type: 'text', left: o.r.x0 + 14, top: o.r.rb + 26, style: {\n          text: night ? 'After dark · no direct sun' : `${o.s.sun.toFixed(1)} of ${o.r.sunTotal.toFixed(1)} min in sun${o.done ? ' · arrived' : ''}`,\n          fill: ivory, font: '600 16px sans-serif' } }])\n    ]\n  };\n};\nreturn {\n  baseOption: {\n    backgroundColor: bg, animationDurationUpdate: 150,\n    aria: { enabled: true, label: { description: 'Both walkers leave together at walking pace. Counters show modelled minutes in direct sun.' } },\n    grid: { left: 0, right: 0, top: 0, bottom: 0 },\n    xAxis: { type: 'value', min: 0, max: w, show: false }, yAxis: { type: 'value', min: 0, max: h, inverse: true, show: false },\n    timeline: { axisType: 'category', autoPlay: false, playInterval: 160, loop: false, bottom: 4, left: 40, right: 40, height: 36,\n      data: times.map(label), label: { color: muted, interval: Math.ceil(STEPS / 6) }, symbol: 'none',\n      lineStyle: { color: '#2a4865' }, checkpointStyle: { color: cyan, borderColor: ivory },\n      controlStyle: { color: ivory, borderColor: ivory }, progress: { lineStyle: { color: cyan } } },\n    series: [\n      ...segSeries,\n      { type: 'lines', coordinateSystem: 'cartesian2d', silent: true, z: 3, lineStyle: { width: 12 }, data: rbData },\n      { type: 'scatter', coordinateSystem: 'cartesian2d', z: 10, symbolSize: 18, itemStyle: { borderColor: ivory, borderWidth: 3, shadowBlur: 14, shadowColor: ivory }, data: [] },\n      { type: 'lines', coordinateSystem: 'cartesian2d', z: 10, silent: true, lineStyle: { color: ivory, width: 3 }, data: [] }\n    ]\n  },\n  options: times.map(frame)\n};\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-233": {
+        "kind": "Panel",
+        "spec": {
+          "id": 233,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "mode": "html",
+                "content": "<div style=\"font-family:Inter,Arial,sans-serif;color:#f4eee2;font-size:15px;font-weight:700;padding-top:6px;border-bottom:1px solid #1f3d59\">⌄ The sun & the street</div>",
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-218": {
+        "kind": "Panel",
+        "spec": {
+          "id": 218,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT sr_shadow_payload(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) AS payload"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "const raw = context.panel.data.series[0]?.fields.find(f => f.name === 'payload')?.values[0];\nif (raw == null) throw new Error('Shadow grid unavailable');\nconst d = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst frames = (d.frames || []).filter(f => f.bits?.length === f.width * f.height).sort((a, b) => a.hour - b.hour);\nif (!frames.length) throw new Error('No complete shadow frames for this street');\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2', muted = '#9fb3c8', bg = '#071525';\nconst w = context.panel.chart.getWidth(), h = context.panel.chart.getHeight();\nconst pad = 22, gap = 16, top = 70, n = frames.length;\nconst row = w >= 620;\nconst size = row ? Math.min((w - pad * 2 - gap * (n - 1)) / n, h - top - 70) : Math.min(w - pad * 2, (h - top - 40) / n - 50);\nconst g = [\n  { type: 'text', left: pad, top: 14, style: { text: 'Same street, three times of day', fill: ivory, font: '600 17px sans-serif' } },\n  { type: 'text', left: pad, top: 38, style: { text: `Street ${d.edge_id} on your fastest route · cyan = modelled shade · amber = direct sun · white line = the street`, fill: muted, font: '12px sans-serif', width: w - pad * 2, overflow: 'truncate' } }\n];\nframes.forEach((f, i) => {\n  const img = document.createElement('canvas');\n  img.width = f.width; img.height = f.height;\n  const ctx = img.getContext('2d');\n  const px = ctx.createImageData(f.width, f.height);\n  for (let k = 0; k < f.bits.length; k++) px.data.set([...(f.bits[k] === '1' ? [73, 217, 223] : [255, 191, 97]), 255], k * 4);\n  ctx.putImageData(px, 0, 0);\n  const x = row ? pad + i * (size + gap) + (w - pad * 2 - n * size - (n - 1) * gap) / 2 : (w - size) / 2;\n  const y = row ? top + 30 : top + i * (size + 50) + 30;\n  const line = d.street.coordinates.map(p => [\n    (p[0] - d.bounds[0]) / (d.bounds[2] - d.bounds[0]) * size,\n    (d.bounds[3] - p[1]) / (d.bounds[3] - d.bounds[1]) * size]).map(([a, b]) => [Math.min(size, Math.max(0, a)), Math.min(size, Math.max(0, b))]);\n  g.push(\n    { type: 'text', left: x, top: y - 28, style: { text: `${String(f.hour).padStart(2, '0')}:00 IST`, fill: ivory, font: '700 18px sans-serif' } },\n    { type: 'text', left: x + 92, top: y - 24, style: { text: `sun ${f.elevation.toFixed(0)}° high`, fill: amber, font: '12px sans-serif' } },\n    { type: 'group', left: x, top: y, children: [\n      { type: 'image', style: { image: img, width: size, height: size } },\n      { type: 'polyline', shape: { points: line }, style: { stroke: bg, lineWidth: 6 } },\n      { type: 'polyline', shape: { points: line }, style: { stroke: ivory, lineWidth: 2.5 } }\n    ] }\n  );\n});\nreturn { backgroundColor: bg, animation: false,\n  aria: { enabled: true, label: { description: `Modelled shadow masks for one street at ${frames.map(f => f.hour + ':00').join(', ')}.` } },\n  graphic: g };\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-219": {
+        "kind": "Panel",
+        "spec": {
+          "id": 219,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT sr_shadow_payload(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0))) AS payload"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "const raw = context.panel.data.series[0]?.fields.find(f => f.name === 'payload')?.values[0];\nif (raw == null) throw new Error('3D model data unavailable');\nconst d = typeof raw === 'string' ? JSON.parse(raw) : raw;\nif (!d.frames?.length || !d.buildings?.length) throw new Error('3D view needs shadow grids and nearby OSM buildings');\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2', muted = '#9fb3c8', bg = '#071525';\nconst mapName = `shaderoute-3d-${d.edge_id}`;\nconst ref = d.frames[0], STEP = 3;\nconst features = d.buildings.map(b => ({ type: 'Feature', properties: { name: String(b.id) }, geometry: b.geometry }));\nconst cells = [];\nfor (let r = 0; r < ref.height; r += STEP) for (let c = 0; c < ref.width; c += STEP) {\n  const L = d.bounds[0] + c / ref.width * (d.bounds[2] - d.bounds[0]);\n  const R = d.bounds[0] + Math.min(c + STEP, ref.width) / ref.width * (d.bounds[2] - d.bounds[0]);\n  const T = d.bounds[3] - r / ref.height * (d.bounds[3] - d.bounds[1]);\n  const B = d.bounds[3] - Math.min(r + STEP, ref.height) / ref.height * (d.bounds[3] - d.bounds[1]);\n  const name = `g-${r}-${c}`;\n  features.push({ type: 'Feature', properties: { name }, geometry: { type: 'Polygon', coordinates: [[[L, B], [R, B], [R, T], [L, T], [L, B]]] } });\n  cells.push({ name, idx: r * ref.width + c });\n}\ncontext.echarts.registerMap(mapName, { type: 'FeatureCollection', features });\nconst boxWidth = ref.width * 2, boxDepth = ref.height * 2;\nconst w = context.panel.chart.getWidth();\nconst frames = d.frames.map(f => ({\n  title: { text: `${String(f.hour).padStart(2, '0')}:00 IST · sun ${f.elevation.toFixed(0)}° high` },\n  series: [{ data: d.buildings.map(b => ({ name: String(b.id), height: b.height, value: b.height,\n      itemStyle: { color: '#d9e6ee' } }))\n    .concat(cells.map(c => ({ name: c.name, height: 0, value: 0,\n      itemStyle: { color: f.bits[c.idx] === '1' ? cyan : amber } }))) }]\n}));\nreturn {\n  baseOption: {\n    backgroundColor: bg, animation: false,\n    title: { left: 22, top: 14, textStyle: { color: ivory, fontSize: 17 },\n      subtext: 'Rendered from the ShadeRoute model · drag to orbit · scroll to zoom\\nOSM footprints, mostly estimated heights · ground colour = modelled shade',\n      subtextStyle: { color: muted, fontSize: 12, lineHeight: 17 } },\n    aria: { enabled: true, label: { description: 'OSM buildings extruded by model heights over the modelled shade grid for one street block.' } },\n    timeline: { axisType: 'category', autoPlay: false, bottom: 8, left: 60, right: 60,\n      data: d.frames.map(f => `${String(f.hour).padStart(2, '0')}:00`), currentIndex: Math.min(1, d.frames.length - 1),\n      label: { color: ivory, fontSize: 13 }, lineStyle: { color: '#2a4865' },\n      controlStyle: { showPlayBtn: true, color: ivory, borderColor: ivory },\n      checkpointStyle: { color: cyan, borderColor: ivory }, itemStyle: { color: cyan }, progress: { lineStyle: { color: cyan } } },\n    series: [{\n      type: 'map3D', map: mapName, regionHeight: 0, boxWidth, boxDepth, boxHeight: 60,\n      top: 40, bottom: 50,\n      shading: 'lambert', light: { main: { intensity: 0.9, alpha: 50, beta: 30 }, ambient: { intensity: 0.45 } },\n      viewControl: { alpha: 42, beta: 25, distance: Math.max(boxWidth, boxDepth) * (w < 600 ? 1.5 : 0.95),\n        minDistance: 60, maxDistance: Math.max(boxWidth, boxDepth) * 3, rotateSensitivity: 1, zoomSensitivity: 1 },\n      itemStyle: { opacity: 1, borderWidth: 0 }, data: []\n    }]\n  },\n  options: frames\n};\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-220": {
+        "kind": "Panel",
+        "spec": {
+          "id": 220,
+          "title": "The Sun right now (NASA SDO)",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "mode": "html",
+                "content": "<div style=\"text-align:center;font-family:Inter,Arial,sans-serif;color:#9fb3c8;font-size:12px\"><a href=\"https://sdo.gsfc.nasa.gov/data/\" target=\"_blank\"><img src=\"https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0171.jpg\" style=\"width:100%;max-width:520px;border-radius:50%;box-shadow:0 0 60px rgba(255,191,97,.35)\" alt=\"Latest image of the Sun from NASA SDO\"></a><div style=\"margin-top:8px\"><i>NASA SDO / AIA 171 Å · courtesy of NASA/SDO and the AIA science team</i></div></div>",
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-234": {
+        "kind": "Panel",
+        "spec": {
+          "id": 234,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "mode": "html",
+                "content": "<div style=\"font-family:Inter,Arial,sans-serif;color:#f4eee2;font-size:15px;font-weight:700;padding-top:6px;border-bottom:1px solid #1f3d59\">⌄ Data sources & method</div>",
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-221": {
+        "kind": "Panel",
+        "spec": {
+          "id": 221,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "mode": "html",
+                "content": "<div style=\"font-family:Inter,Arial,sans-serif;color:#f4eee2;background:#0c2136;border-radius:10px;padding:18px 22px;line-height:1.55;font-size:14px\"><div style=\"display:flex;flex-wrap:wrap;gap:22px;margin-bottom:12px\"><div style=\"flex:1;min-width:200px\"><b style=\"color:#49d9df\">OpenStreetMap</b><br>Walking network and building footprints<br><a style=\"color:#9fb3c8\" href=\"https://www.openstreetmap.org/copyright\">ODbL 1.0 · © OpenStreetMap contributors</a></div><div style=\"flex:1;min-width:200px\"><b style=\"color:#49d9df\">Meta / WRI canopy height</b><br>Tree canopy, imagery Feb–Apr 2020<br><a style=\"color:#9fb3c8\" href=\"https://data.source.coop/tge-labs/meta-chm-v2/\">CC BY 4.0</a></div><div style=\"flex:1;min-width:200px\"><b style=\"color:#49d9df\">Open-Meteo</b><br>Hourly weather, feels-like and UV<br><a style=\"color:#9fb3c8\" href=\"https://open-meteo.com/\">CC BY 4.0</a></div></div><div style=\"color:#9fb3c8\">Buildings + canopy + the sun's position for the chosen day → a 2 m shadow grid → sampled every 5 m along each route. Walking pace 4.8 km/h. \"More shade\" means least modelled direct sun, not measured temperature. Clouds are shown as context; they do not change the shadow geometry. Routes are limited to the model coverage area. <a style=\"color:#49d9df\" href=\"https://github.com/gowthamsandaka/shaderoute\">Code and method on GitHub</a>.</div><div style=\"color:#ffbf61;margin-top:10px;font-weight:600\">Modelled sun exposure · not safety advice</div></div>",
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-222": {
+        "kind": "Panel",
+        "spec": {
+          "id": 222,
+          "title": "Buildings with estimated height",
+          "description": "Share of OSM buildings in the coverage area without a height or levels tag, so a default height is used.",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT value AS \"Estimated height\" FROM coverage WHERE metric='building_height_default_pct'"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "#9fb3c8"
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "textMode": "value_and_name",
+                "orientation": "auto",
+                "wideLayout": true,
+                "showPercentChange": false,
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "text": {
+                  "valueSize": 34,
+                  "titleSize": 12
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-240": {
+        "kind": "Panel",
+        "spec": {
+          "id": 240,
+          "title": "UV dose on this walk",
+          "description": "UV index × 25 mW/m² × seconds in modelled direct sun ÷ 100 J/m². Shade minutes are counted as zero dose (a simplification: shade still gets some scattered UV).",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT variant, sun_minutes, uv FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)))"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "const s = context.panel.data.series[0];\nconst col = n => Array.from(s?.fields.find(f => f.name === n)?.values ?? []);\nconst vs = col('variant');\nif (!vs.length) throw new Error('No route for this selection');\nconst uv = Number(col('uv')[0]) || 0;\nconst sed = v => uv * Number(col('sun_minutes')[vs.indexOf(v)]) * 60 * 0.025 / 100;\nconst f = sed('fastest'), sh = sed('shade');\nconst cut = f > 0 ? Math.round(100 * (f - sh) / f) : 0;\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2', muted = '#9fb3c8';\nconst w = context.panel.chart.getWidth();\nreturn {\n  backgroundColor: 'transparent',\n  title: { left: 14, top: 8, text: `${cut}% less UV dose`, textStyle: { color: cut > 0 ? cyan : ivory, fontSize: Math.max(18, Math.min(30, w / 14)), fontWeight: 800 },\n    subtext: `UV ${uv.toFixed(1)} × minutes in direct sun → erythemal dose (SED)`, subtextStyle: { color: muted, fontSize: 11 } },\n  grid: { left: 96, right: 60, top: 84, bottom: 30 },\n  xAxis: { type: 'value', axisLabel: { color: muted, formatter: v => `${v} SED` }, splitLine: { lineStyle: { color: '#19334c' } } },\n  yAxis: { type: 'category', data: ['More shade', 'Fastest'], axisLabel: { color: ivory, fontWeight: 600 }, axisLine: { show: false }, axisTick: { show: false } },\n  series: [{ type: 'bar', barWidth: 22, label: { show: true, position: 'right', color: ivory, formatter: p => `${p.value.toFixed(2)} SED` },\n    data: [{ value: +sh.toFixed(3), itemStyle: { color: cyan, borderRadius: 6, shadowBlur: 12, shadowColor: cyan } },\n           { value: +f.toFixed(3), itemStyle: { color: amber, borderRadius: 6, shadowBlur: 12, shadowColor: amber } }] }],\n  graphic: [{ type: 'text', left: 14, bottom: 6, style: { text: '1 SED = 100 J/m² of sunburn-weighted UV · uses the current UV index for the whole walk', fill: muted, font: '10px sans-serif' } }]\n};\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-241": {
+        "kind": "Panel",
+        "spec": {
+          "id": 241,
+          "title": "What are the trees worth?",
+          "description": "Needs the backend function sr_summary_nocanopy. Canopy height: Meta/WRI, imagery 2020.",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT 'with' AS k, variant, walking_minutes, sun_minutes FROM sr_summary(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)))\nUNION ALL\nSELECT 'without' AS k, variant, walking_minutes, sun_minutes FROM sr_summary_nocanopy(${start:sqlstring},${end:sqlstring},coalesce(((((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + nullif('${hour}','now')::int*interval '1 hour') AT TIME ZONE 'Asia/Kolkata')), to_timestamp(${__to}/1000.0)))"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "const s = context.panel.data.series[0];\nconst col = n => Array.from(s?.fields.find(f => f.name === n)?.values ?? []);\nconst k = col('k'), vs = col('variant'), walk = col('walking_minutes').map(Number), sun = col('sun_minutes').map(Number);\nconst pick = (kk, v) => { const i = k.findIndex((x, j) => x === kk && vs[j] === v); return i < 0 ? null : { walk: walk[i], sun: sun[i] }; };\nconst a = pick('with', 'shade'), b = pick('without', 'shade');\nif (!a || !b) throw new Error('Tree comparison unavailable. Install sr_summary_nocanopy (see backend spec).');\nconst share = r => Math.max(0, Math.min(100, Math.round(100 * (1 - r.sun / Math.max(r.walk, 0.01)))));\nconst sa = share(a), sb = share(b), saved = Math.max(0, b.sun - a.sun);\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2', muted = '#9fb3c8', green = '#5fd38d';\nconst w = context.panel.chart.getWidth();\nconst ring = (cx, v, color, name) => ({ type: 'pie', center: [cx, '58%'], radius: ['52%', '66%'], silent: true, startAngle: 90,\n  label: { show: true, position: 'center', formatter: `{v|${v}%}\\n{n|${name}}`, rich: { v: { color: ivory, fontSize: 30, fontWeight: 800 }, n: { color: muted, fontSize: 12, padding: [6, 0, 0, 0] } } },\n  data: [{ value: v, itemStyle: { color, shadowBlur: 16, shadowColor: color } }, { value: 100 - v, itemStyle: { color: '#13263a' } }] });\nreturn {\n  backgroundColor: 'transparent',\n  title: { left: 14, top: 8, text: saved >= 0.05 ? `Trees save you ${saved.toFixed(1)} min of sun on this walk` : 'Trees make little difference on this walk at this hour',\n    textStyle: { color: green, fontSize: Math.max(16, Math.min(24, w / 26)), fontWeight: 800 },\n    subtext: 'Same more-shade route, model re-run with the tree canopy removed (buildings only)', subtextStyle: { color: muted, fontSize: 11 } },\n  series: [ring('27%', sa, cyan, 'shade WITH trees'), ring('73%', sb, amber, 'shade WITHOUT trees')],\n  graphic: [{ type: 'text', left: 'center', top: '55%', style: { text: '→', fill: ivory, font: '700 28px sans-serif' } }]\n};\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-242": {
+        "kind": "Panel",
+        "spec": {
+          "id": 242,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT month, hour, fast_sun, shade_sun FROM sr_calendar\n WHERE start_id = ${start:sqlstring} AND end_id = ${end:sqlstring} ORDER BY month, hour"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "volkovlabs-echarts-panel",
+            "kind": "VizConfig",
+            "version": "7.3.0",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "editorMode": "code",
+                "editor": {
+                  "format": "auto"
+                },
+                "getOption": "const s = context.panel.data.series[0];\nconst col = n => Array.from(s?.fields.find(f => f.name === n)?.values ?? []);\nconst m = col('month').map(Number), h = col('hour').map(Number), fs = col('fast_sun').map(Number), ss = col('shade_sun').map(Number);\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2', muted = '#9fb3c8';\nconst months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];\nconst hours = Array.from({ length: 13 }, (_, i) => `${String(i + 6).padStart(2, '0')}:00`);\nif (!m.length) return { backgroundColor: 'transparent', graphic: [{ type: 'text', left: 'center', top: 'middle',\n  style: { text: 'Shade calendar not computed for this walk yet.\\nRun:  SELECT sr_refresh_calendar(start_id, end_id);', fill: muted, font: '14px sans-serif', align: 'center', lineHeight: 22 } }] };\nconst data = m.map((mm, i) => [mm - 1, h[i] - 6, +ss[i].toFixed(2), +fs[i].toFixed(2)]);\nconst max = Math.max(1, ...fs);\nconst dayCells = data.filter(d => d[1] >= 2 && d[1] <= 11);\nconst bestCell = (dayCells.length ? dayCells : data).reduce((a, b) => (b[2] < a[2] ? b : a));\nreturn {\n  backgroundColor: 'transparent',\n  title: { left: 14, top: 6, text: 'Shade calendar · more-shade route', textStyle: { color: ivory, fontSize: 16 },\n    subtext: `21st of each month · best daytime slot: ${months[bestCell[0]]} ${hours[bestCell[1]]}`, subtextStyle: { color: muted } },\n  tooltip: { formatter: p => `${months[p.value[0]]} · ${hours[p.value[1]]}<br/>More shade: ${p.value[2]} min sun<br/>Fastest: ${p.value[3]} min sun` },\n  grid: { left: 56, right: 90, top: 62, bottom: 28 },\n  xAxis: { type: 'category', data: months, axisLabel: { color: ivory }, splitArea: { show: false } },\n  yAxis: { type: 'category', data: hours, inverse: true, axisLabel: { color: ivory } },\n  visualMap: { min: 0, max, dimension: 2, orient: 'vertical', right: 10, top: 'center', calculable: true, text: ['sun', 'shade'],\n    textStyle: { color: muted }, inRange: { color: ['#0b5f66', cyan, '#f2e29a', amber, '#e8633a'] } },\n  series: [{ type: 'heatmap', data, label: { show: false }, itemStyle: { borderColor: '#071525', borderWidth: 2, borderRadius: 3 },\n    emphasis: { itemStyle: { shadowBlur: 12, shadowColor: ivory } } }]\n};\n",
+                "map": "none",
+                "renderer": "canvas",
+                "themeEditor": {
+                  "config": "{}",
+                  "name": "default"
+                },
+                "baidu": {
+                  "callback": "bmapReady",
+                  "key": ""
+                },
+                "gaode": {
+                  "key": "",
+                  "plugin": "AMap.Scale,AMap.ToolBar"
+                },
+                "google": {
+                  "callback": "gmapReady",
+                  "key": ""
+                },
+                "visualEditor": {
+                  "code": "return {}\n",
+                  "dataset": [],
+                  "series": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-243": {
+        "kind": "Panel",
+        "spec": {
+          "id": 243,
+          "title": "Chennai's shadiest walks · click a row to open it",
+          "description": "Pre-computed at 12:00 for every pair in sr_leaderboard.",
+          "links": [],
+          "transparent": false,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "refId": "A",
+                    "query": {
+                      "datasource": {
+                        "name": "fg90un5lo1iiof"
+                      },
+                      "group": "grafana-postgresql-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT start_id, end_id, start_name || '  →  ' || end_name AS \"Walk\",\n round(sun_avoided::numeric, 1) AS \"Sun avoided\",\n round(extra_walk::numeric, 1) AS \"Extra walk\",\n round((100 * (1 - shade_sun / nullif(shade_walk, 0)))::numeric, 0) AS \"Shade on route\",\n round(fast_sun::numeric, 1) AS \"Sun on fastest\"\nFROM sr_leaderboard_ranked LIMIT 25"
+                      },
+                      "version": "v0"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "table",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "links": [
+                    {
+                      "title": "Open this walk",
+                      "url": "/d/shaderoute-interactive?var-start=${__data.fields.start_id}&var-end=${__data.fields.end_id}&var-hour=${hour}&${__url_time_range}"
+                    }
+                  ],
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "start_id|end_id"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hidden",
+                        "value": true
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Sun avoided"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "m"
+                      },
+                      {
+                        "id": "min",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "gauge",
+                          "mode": "gradient",
+                          "valueDisplayMode": "text"
+                        }
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "continuous-BlYlRd"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Shade on route"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "percent"
+                      },
+                      {
+                        "id": "min",
+                        "value": 0
+                      },
+                      {
+                        "id": "max",
+                        "value": 100
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "gauge",
+                          "mode": "lcd",
+                          "valueDisplayMode": "text"
+                        }
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "#49d9df"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "Extra walk|Sun on fastest"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "m"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "showHeader": true,
+                "cellHeight": "md",
+                "footer": {
+                  "show": false,
+                  "reducer": [
+                    "sum"
+                  ],
+                  "countRows": false
+                },
+                "sortBy": [
+                  {
+                    "displayName": "Sun avoided",
+                    "desc": true
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-244": {
+        "kind": "Panel",
+        "spec": {
+          "id": 244,
+          "title": "",
+          "description": "",
+          "links": [],
+          "transparent": true,
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "version": "13.4.0-50351026126",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "mode": "html",
+                "content": "<div style=\"font-family:Inter,Arial,sans-serif;color:#f4eee2;font-size:15px;font-weight:700;padding-top:6px;border-bottom:1px solid #1f3d59\">⌄ Shade all year & across the city</div>",
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "GridLayout",
+      "spec": {
+        "items": [
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-200"
+              },
+              "x": 0,
+              "y": 0,
+              "width": 24,
+              "height": 4
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-230"
+              },
+              "x": 0,
+              "y": 4,
+              "width": 24,
+              "height": 1
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-201"
+              },
+              "x": 0,
+              "y": 5,
+              "width": 6,
+              "height": 5
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-202"
+              },
+              "x": 6,
+              "y": 5,
+              "width": 4,
+              "height": 5
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-203"
+              },
+              "x": 10,
+              "y": 5,
+              "width": 3,
+              "height": 5
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-204"
+              },
+              "x": 13,
+              "y": 5,
+              "width": 4,
+              "height": 5
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-205"
+              },
+              "x": 17,
+              "y": 5,
+              "width": 4,
+              "height": 5
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-206"
+              },
+              "x": 21,
+              "y": 5,
+              "width": 3,
+              "height": 5
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-207"
+              },
+              "x": 0,
+              "y": 10,
+              "width": 3,
+              "height": 6
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-208"
+              },
+              "x": 3,
+              "y": 10,
+              "width": 3,
+              "height": 6
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-209"
+              },
+              "x": 0,
+              "y": 16,
+              "width": 6,
+              "height": 10
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-213"
+              },
+              "x": 6,
+              "y": 10,
+              "width": 6,
+              "height": 16
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-211"
+              },
+              "x": 12,
+              "y": 10,
+              "width": 7,
+              "height": 16
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-212"
+              },
+              "x": 19,
+              "y": 10,
+              "width": 5,
+              "height": 16
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-210"
+              },
+              "x": 0,
+              "y": 26,
+              "width": 12,
+              "height": 8
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-216"
+              },
+              "x": 12,
+              "y": 26,
+              "width": 12,
+              "height": 8
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-231"
+              },
+              "x": 0,
+              "y": 34,
+              "width": 24,
+              "height": 1
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-240"
+              },
+              "x": 0,
+              "y": 35,
+              "width": 8,
+              "height": 9
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-214"
+              },
+              "x": 8,
+              "y": 35,
+              "width": 8,
+              "height": 9
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-215"
+              },
+              "x": 16,
+              "y": 35,
+              "width": 8,
+              "height": 9
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-232"
+              },
+              "x": 0,
+              "y": 44,
+              "width": 24,
+              "height": 1
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-217"
+              },
+              "x": 0,
+              "y": 45,
+              "width": 24,
+              "height": 14
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-233"
+              },
+              "x": 0,
+              "y": 59,
+              "width": 24,
+              "height": 1
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-218"
+              },
+              "x": 0,
+              "y": 60,
+              "width": 14,
+              "height": 11
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-219"
+              },
+              "x": 14,
+              "y": 60,
+              "width": 10,
+              "height": 11
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-241"
+              },
+              "x": 0,
+              "y": 71,
+              "width": 16,
+              "height": 10
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-220"
+              },
+              "x": 16,
+              "y": 71,
+              "width": 8,
+              "height": 10
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-244"
+              },
+              "x": 0,
+              "y": 81,
+              "width": 24,
+              "height": 1
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-242"
+              },
+              "x": 0,
+              "y": 82,
+              "width": 12,
+              "height": 12
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-243"
+              },
+              "x": 12,
+              "y": 82,
+              "width": 12,
+              "height": 12
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-234"
+              },
+              "x": 0,
+              "y": 94,
+              "width": 24,
+              "height": 1
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-221"
+              },
+              "x": 0,
+              "y": 95,
+              "width": 18,
+              "height": 8
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-222"
+              },
+              "x": 18,
+              "y": 95,
+              "width": 6,
+              "height": 8
+            }
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "asDropdown": false,
+        "icon": "",
+        "includeVars": false,
+        "keepTime": false,
+        "tags": [],
+        "targetBlank": true,
+        "title": "Preserved public story",
+        "tooltip": "",
+        "type": "link",
+        "url": "https://gowthamb1711.grafana.net/public-dashboards/b4bd3b0a4ff841cea7dc2ce2a9e0bf8a"
+      }
+    ],
+    "timeSettings": {
+      "autoRefresh": "",
+      "autoRefreshIntervals": [
+        "5m",
+        "15m",
+        "1h"
+      ],
+      "fiscalYearStartMonth": 0,
+      "from": "now-24h",
+      "to": "now",
+      "hideTimepicker": false,
+      "timezone": "Asia/Kolkata",
+      "quickRanges": [
+        {
+          "display": "Today",
+          "from": "now/d",
+          "to": "now"
+        },
+        {
+          "display": "Last 24 hours",
+          "from": "now-24h",
+          "to": "now"
+        },
+        {
+          "display": "Last 2 days",
+          "from": "now-2d",
+          "to": "now"
+        }
+      ]
+    },
+    "variables": [
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "start",
+          "label": "Start",
+          "hide": "dontHide",
+          "skipUrlSync": false,
+          "multi": false,
+          "includeAll": false,
+          "allowCustomValue": false,
+          "current": {
+            "text": "Panagal Park · park",
+            "value": "node-2270331348"
+          },
+          "options": [],
+          "refresh": "never",
+          "regex": "",
+          "regexApplyTo": "value",
+          "sort": "alphabeticalAsc",
+          "definition": "SELECT name||' · '||category AS __text,id AS __value FROM routing_places ORDER BY name,id",
+          "query": {
+            "datasource": {
+              "name": "fg90un5lo1iiof"
+            },
+            "group": "grafana-postgresql-datasource",
+            "kind": "DataQuery",
+            "spec": {
+              "__legacyStringValue": "SELECT name||' · '||category AS __text,id AS __value FROM routing_places ORDER BY name,id"
+            },
+            "version": "v0"
+          }
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "end",
+          "label": "End",
+          "hide": "dontHide",
+          "skipUrlSync": false,
+          "multi": false,
+          "includeAll": false,
+          "allowCustomValue": false,
+          "current": {
+            "text": "Natesan Park · park",
+            "value": "way-28085766"
+          },
+          "options": [],
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "regexApplyTo": "value",
+          "sort": "alphabeticalAsc",
+          "definition": "SELECT name||' · '||category AS __text,id AS __value FROM routing_places WHERE id<>${start:sqlstring} ORDER BY name,id",
+          "query": {
+            "datasource": {
+              "name": "fg90un5lo1iiof"
+            },
+            "group": "grafana-postgresql-datasource",
+            "kind": "DataQuery",
+            "spec": {
+              "__legacyStringValue": "SELECT name||' · '||category AS __text,id AS __value FROM routing_places WHERE id<>${start:sqlstring} ORDER BY name,id"
+            },
+            "version": "v0"
+          }
+        }
+      },
+      {
+        "kind": "CustomVariable",
+        "spec": {
+          "name": "hour",
+          "label": "Departure",
+          "hide": "dontHide",
+          "skipUrlSync": false,
+          "multi": false,
+          "includeAll": false,
+          "allowCustomValue": false,
+          "query": "Now : now, 06:00 : 6, 07:00 : 7, 08:00 : 8, 09:00 : 9, 10:00 : 10, 11:00 : 11, 12:00 : 12, 13:00 : 13, 14:00 : 14, 15:00 : 15, 16:00 : 16, 17:00 : 17, 18:00 : 18",
+          "current": {
+            "text": "12:00",
+            "value": "12"
+          },
+          "options": [
+            {
+              "text": "Now",
+              "value": "now",
+              "selected": false
+            },
+            {
+              "text": "06:00",
+              "value": "6",
+              "selected": false
+            },
+            {
+              "text": "07:00",
+              "value": "7",
+              "selected": false
+            },
+            {
+              "text": "08:00",
+              "value": "8",
+              "selected": false
+            },
+            {
+              "text": "09:00",
+              "value": "9",
+              "selected": false
+            },
+            {
+              "text": "10:00",
+              "value": "10",
+              "selected": false
+            },
+            {
+              "text": "11:00",
+              "value": "11",
+              "selected": false
+            },
+            {
+              "text": "12:00",
+              "value": "12",
+              "selected": true
+            },
+            {
+              "text": "13:00",
+              "value": "13",
+              "selected": false
+            },
+            {
+              "text": "14:00",
+              "value": "14",
+              "selected": false
+            },
+            {
+              "text": "15:00",
+              "value": "15",
+              "selected": false
+            },
+            {
+              "text": "16:00",
+              "value": "16",
+              "selected": false
+            },
+            {
+              "text": "17:00",
+              "value": "17",
+              "selected": false
+            },
+            {
+              "text": "18:00",
+              "value": "18",
+              "selected": false
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

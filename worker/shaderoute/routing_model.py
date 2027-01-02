@@ -164,11 +164,17 @@ def refresh_edge_hours(
                         incoming.append((edge_id, day, hour, sun_m, "".join(map(str, shade.tolist()))))
                 with connect() as connection:
                     with connection.cursor() as cursor:
-                        cursor.executemany(
+                        cursor.execute("""CREATE TEMP TABLE sr_edge_stage(
+                            edge_id bigint,date date,hour_local int,sun_m double precision,shade_bits text
+                            ) ON COMMIT DROP""")
+                        with cursor.copy("COPY sr_edge_stage FROM STDIN") as incoming_rows:
+                            for record in incoming:
+                                incoming_rows.write_row(record)
+                        cursor.execute(
                             f"""INSERT INTO {edge_cache}(edge_id,date,hour_local,sun_m,shade_bits)
-                               VALUES(%s,%s,%s,%s,%s)
+                               SELECT * FROM sr_edge_stage WHERE true
                                ON CONFLICT(edge_id,date,hour_local) DO UPDATE SET
-                               sun_m=excluded.sun_m,shade_bits=excluded.shade_bits,updated_at=now()""", incoming)
+                               sun_m=excluded.sun_m,shade_bits=excluded.shade_bits,updated_at=now()""")
                         if hour in (8, 12, 16) and (day, hour) not in tiles_completed:
                             tiles = []
                             to_wgs84 = Transformer.from_crs("EPSG:3857", "EPSG:4326", always_xy=True)
@@ -182,10 +188,21 @@ def refresh_edge_hours(
                                     tiles.append((day, hour, col // 128, row // 128, west, south, east, north,
                                                   tile.shape[1], tile.shape[0],
                                                   "".join(map(str, tile.ravel().tolist())), azimuth, elevation))
-                            cursor.executemany(
+                            cursor.execute("""CREATE TEMP TABLE sr_tile_stage(
+                                date date,hour_local int,tile_x int,tile_y int,
+                                west double precision,south double precision,
+                                east double precision,north double precision,
+                                width int,height int,bits text,azimuth double precision,elevation double precision
+                                ) ON COMMIT DROP""")
+                            with cursor.copy("COPY sr_tile_stage FROM STDIN") as incoming_tiles:
+                                for record in tiles:
+                                    incoming_tiles.write_row(record)
+                            cursor.execute(
                                 f"""INSERT INTO {tile_cache}
-                                   VALUES(%s,%s,%s,%s,ST_MakeEnvelope(%s,%s,%s,%s,4326),%s,%s,%s,%s,%s)
-                                   ON CONFLICT(date,hour_local,tile_x,tile_y) DO NOTHING""", tiles)
+                                   SELECT date,hour_local,tile_x,tile_y,
+                                     ST_MakeEnvelope(west,south,east,north,4326),
+                                     width,height,bits,azimuth,elevation FROM sr_tile_stage WHERE true
+                                   ON CONFLICT(date,hour_local,tile_x,tile_y) DO NOTHING""")
                 count += len(incoming)
     with connect() as connection:
         connection.execute(

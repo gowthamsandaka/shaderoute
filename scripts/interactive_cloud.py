@@ -15,9 +15,10 @@ if BASE != "https://gowthamb1711.grafana.net" or not TOKEN:
     raise RuntimeError("Only the authorized personal ShadeRoute stack may be used")
 
 
-def api(path, body=None, missing=False):
+def api(path, body=None, missing=False, method=None):
     req = request.Request(BASE + path, data=None if body is None else json.dumps(body).encode(),
-                          headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"})
+                          headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"},
+                          method=method)
     try:
         with request.urlopen(req, timeout=120) as response:
             return json.load(response)

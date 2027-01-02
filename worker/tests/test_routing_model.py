@@ -41,16 +41,22 @@ def test_refresh_prepares_next_day_without_recomputing_cached_hours(monkeypatch,
             if "SELECT DISTINCT date" in sql:
                 assert tiles in sql
                 return SimpleNamespace(fetchall=lambda: [(day, h) for day in cached_days for h in (8, 12, 16)])
+            if sql.startswith("CREATE TEMP TABLE"):
+                return None
+            if sql.startswith("INSERT INTO"):
+                assert f"INSERT INTO {cache}(" in sql or f"INSERT INTO {tiles}" in sql
+                return None
             assert sql.startswith("DELETE FROM routing_")
             return None
 
         def cursor(self):
             return nullcontext(self)
 
-        def executemany(self, sql, rows):
-            if "INSERT INTO routing_edge_hours" in sql:
-                assert f"INSERT INTO {cache}(" in sql
-                writes.extend(rows)
+        def copy(self, sql):
+            if "sr_edge_stage" in sql:
+                return nullcontext(SimpleNamespace(write_row=writes.append))
+            assert "sr_tile_stage" in sql
+            return nullcontext(SimpleNamespace(write_row=lambda row: None))
 
     monkeypatch.setattr(routing_model, "connect", lambda: nullcontext(Connection()))
     monkeypatch.setattr(routing_model, "DATA_ROOT", tmp_path)
