@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 210" role="img" aria-labelledby="title description">
+  <title id="title">Three moments in the ShadeRoute shadow clock</title>
+  <desc id="description">A schematic sun arc labelled 08:00, 12:00 and 16:00 IST. It is not to scale; the adjacent maps contain the real modeled route-sample shade states.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#122235"/>
+      <stop offset="1" stop-color="#0b1724"/>
+    </linearGradient>
+    <filter id="sun-glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1100" height="210" rx="18" fill="url(#sky)"/>
+  <path d="M92 150Q550 10 1008 150" fill="none" stroke="#f5aa3b" stroke-width="2" stroke-dasharray="7 7" opacity=".8"/>
+  <path d="M92 150H1008" stroke="#516273" stroke-width="2"/>
+  <circle cx="92" cy="150" r="13" fill="#f5aa3b"/>
+  <circle cx="550" cy="35" r="20" fill="#ffd166" filter="url(#sun-glow)"/>
+  <circle cx="1008" cy="150" r="13" fill="#f5aa3b"/>
+  <g fill="#f5f1e8" font-family="sans-serif" font-size="21" font-weight="700" text-anchor="middle">
+    <text x="92" y="188">08:00 IST</text>
+    <text x="550" y="188">12:00 IST</text>
+    <text x="1008" y="188">16:00 IST</text>
+  </g>
+  <text x="550" y="20" fill="#aebdca" font-family="sans-serif" font-size="12" text-anchor="middle">SCHEMATIC SUN ARC · NOT TO SCALE</text>
+</svg>

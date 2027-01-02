@@ -22,12 +22,13 @@ The public dashboard now follows the award-quality story order:
 5. Three own-model shadow masks, sun/science examples and Esri satellite imagery.
 6. A marked photo placeholder, sources, limitations and coverage.
 
-Grafana Pages is not available in the personal stack; the public dashboard is
-the verified judges' link. Apache ECharts/Business Charts are not installed or
-exposed, so native pie, bar, stat, table and timeseries panels are used instead
-of a broken custom plugin. The user-provided Aurora Chaser dashboard is a
-read-only quality reference; ShadeRoute keeps its own data, model and distinct
-story layout.
+Grafana Pages are available in the personal stack for Grafana organization
+users, but they cannot be shared on the public internet. The fixed public
+dashboard remains the verified no-login judges' link. Apache ECharts/Business
+Charts are not installed or exposed, so native pie, bar, stat, table and
+timeseries panels are used instead of a broken custom plugin. The user-provided
+Aurora Chaser dashboard is a read-only quality reference; ShadeRoute keeps its
+own data, model and distinct story layout.
 
 The replay is an hourly two-route comparison, not a minute-by-minute animated
 walker or a skin-exposure meter. Shade clusters are not attributed to individual

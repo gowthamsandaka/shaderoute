@@ -157,7 +157,7 @@ def validate_shape(dashboard):
     uid = dashboard["uid"]
     require(dashboard["timezone"] == "Asia/Kolkata", f"{uid}: wrong timezone")
     require(dashboard.get("refresh") in ("1h", "", False), f"{uid}: excessive refresh")
-    if uid == "shaderoute-public":
+    if uid in ("shaderoute-public", "shaderoute-same-walk"):
         require(dashboard.get("refresh") == "", "Public auto-refresh must be OFF")
     panels = dashboard["panels"]
     ids = [panel["id"] for panel in panels]
@@ -181,7 +181,11 @@ def validate_shape(dashboard):
         if panel["type"] == "geomap":
             options = panel["options"]
             basemap_type = options["basemap"]["type"]
-            require(basemap_type in (("carto", "esri-xyz") if uid == "shaderoute-public" else ("osm-standard",)),
+            allowed_basemaps = {
+                "shaderoute-public": ("carto", "esri-xyz"),
+                "shaderoute-same-walk": ("osm-standard", "esri-xyz"),
+            }
+            require(basemap_type in allowed_basemaps.get(uid, ("osm-standard",)),
                     f"{label}: unexpected basemap")
             if uid == "shaderoute-public" and basemap_type == "carto":
                 require(options["basemap"]["config"] == {"theme": "light", "showLabels": False},
@@ -218,7 +222,33 @@ def validate_shape(dashboard):
                 for value, color in COLORS.items():
                     require(mapping["options"][value]["color"] == color,
                             f"{label}: incorrect shade/sun color")
-        if panel["type"] == "barchart":
+        if panel["type"] == "barchart" and uid == "shaderoute-same-walk":
+            require(all(target["format"] == "table" for target in panel["targets"]),
+                    f"{label}: categorical story chart must use stored rows")
+            require(not panel["fieldConfig"]["defaults"].get("custom", {}).get("hideFrom", {}).get("viz"),
+                    f"{label}: story series are hidden")
+            if panel["id"] in (9, 10, 21):
+                require(panel["options"]["xField"] == "5 m sample",
+                        f"{label}: segment ribbon must use the stored route sample index")
+                require("point_shade" in panel["targets"][0]["rawSql"]
+                        and "LIMIT 600" in panel["targets"][0]["rawSql"],
+                        f"{label}: ribbon must stay bounded to the stored point-shade samples")
+                expected_fields = (
+                    {"Shade", "Direct sun"} if panel["id"] in (9, 10)
+                    else {"Shade", "Direct sun", "01 · Exposed stretch"}
+                )
+                require(all(field in panel["targets"][0]["rawSql"] for field in expected_fields),
+                        f"{label}: shade ribbon fields do not match model states")
+            else:
+                require(panel["id"] == 16 and panel["options"]["xField"] == "Departure (IST)",
+                        f"{label}: unexpected story bar chart")
+                require(panel["options"].get("xTickLabelSpacing", 0) >= 20
+                        and panel["options"].get("xTickLabelMaxLength", 0) >= 5,
+                        f"{label}: hourly labels overlap or truncate on mobile")
+                require({"Departure (IST)", "Fastest · sun minutes", "Shade · sun minutes"} ==
+                        set(re.findall(r'AS "([^"]+)"', panel["targets"][0]["rawSql"])),
+                        f"{label}: hourly chart must have exactly the two direct-sun series")
+        elif panel["type"] == "barchart":
             require(panel["options"]["xField"] == "Departure (IST)", f"{label}: no hour axis")
             require(45 <= abs(panel["options"].get("xTickLabelRotation", 0)) <= 90
                     and panel["options"].get("xTickLabelSpacing", 0) >= (20 if uid == "shaderoute-public" else 100)
@@ -251,6 +281,24 @@ def validate_shape(dashboard):
                 require("$" not in target["rawSql"], "Public dashboard has variable SQL")
                 if "route_hour_summary" in target["rawSql"] or "point_shade" in target["rawSql"]:
                     require("2026-05-21" in target["rawSql"], "Public replay is not fixed")
+    if uid == "shaderoute-same-walk":
+        require(dashboard["templating"]["list"] == [], "Story dashboard must not depend on public variables")
+        require(dashboard["refresh"] == "" and dashboard.get("style") == "dark",
+                "Story dashboard must be dark and have auto-refresh disabled")
+        required_titles = (
+            "01 / THE CHOICE", "02 / WALK REPLAY", "03 / SHADOW CLOCK",
+            "04 / THE STREET", "05 / HOW WE KNOW",
+        )
+        title_panels = {panel["title"]: panel for panel in panels}
+        require(all(title in title_panels for title in required_titles),
+                "Story dashboard is missing a chapter heading")
+        chapter_y = [title_panels[title]["gridPos"]["y"] for title in required_titles]
+        require(chapter_y == sorted(chapter_y), "Story chapters are out of order")
+        require(sum(panel["type"] == "geomap" and
+                    panel["options"]["basemap"]["type"] == "esri-xyz" for panel in panels) == 2,
+                "Hero and exposed-stretch maps must use the tested satellite basemap")
+        require(any(panel["id"] == 20 and panel["type"] == "stat" for panel in panels),
+                "Computed exposed-stretch callout is missing")
 
 
 def validate_stat_renderer(panel, row):
@@ -300,7 +348,84 @@ def validate_mobile_regression(dashboard):
     print("PASS mobile regression: overlapping/truncated ticks and hidden map credit rejected")
 
 
+def validate_story_rows(panel, rows):
+    label = f"shaderoute-same-walk/panel {panel['id']} ({panel['title']})"
+    require(rows, f"Empty story panel: {label}")
+    if panel["type"] == "stat":
+        require(all(value is not None for value in rows[0].values()), f"Null story stat: {label}")
+        validate_stat_renderer(panel, rows[0])
+        if panel["id"] in (2, 3, 4, 7, 8):
+            expected = {2: 4.7, 3: 0.6, 4: 47.7, 7: 11.3, 8: 6.6}[panel["id"]]
+            actual = float(next(iter(rows[0].values())))
+            require(round(actual, 1) == expected, f"Unexpected stored noon metric: {label} = {actual}")
+        if panel["id"] == 20:
+            require("Exposed stretch" in rows[0]
+                    and re.fullmatch(r"\d+ m · samples \d+–\d+", rows[0]["Exposed stretch"]),
+                    f"Computed exposed-stretch callout is malformed: {label}")
+        if panel["id"] == 29:
+            value = float(next(iter(rows[0].values())))
+            require(98.7 <= value <= 98.9, f"Estimated-height percentage is not the measured coverage: {label}")
+    elif panel["type"] == "barchart":
+        if panel["id"] == 16:
+            expected = {"Departure (IST)", "Fastest · sun minutes", "Shade · sun minutes"}
+            require(len(rows) == 13 and all(set(row) == expected for row in rows),
+                    f"Departure chart must have 13 hours and exactly two series: {label}")
+            require([row["Departure (IST)"] for row in rows] == [f"{hour:02d}:00" for hour in range(6, 19)],
+                    f"Departure chart hours are incomplete or unsorted: {label}")
+            noon = next(row for row in rows if row["Departure (IST)"] == "12:00")
+            require(round(float(noon["Fastest · sun minutes"]), 1) == 11.3
+                    and round(float(noon["Shade · sun minutes"]), 1) == 6.6,
+                    f"Noon marker data does not match the stored noon scenario: {label}")
+        else:
+            expected = ({"5 m sample", "Shade", "Direct sun"} if panel["id"] in (9, 10)
+                        else {"5 m sample", "Shade", "Direct sun", "01 · Exposed stretch"})
+            require(all(set(row) == expected for row in rows), f"Unexpected ribbon fields: {label}")
+            samples = [int(row["5 m sample"]) for row in rows]
+            require(samples == sorted(set(samples)), f"Ribbon samples are not unique and ordered: {label}")
+            for row in rows:
+                shade = int(row["Shade"])
+                sun = int(row["Direct sun"])
+                require(shade in (0, 1) and sun in (0, 1) and shade + sun == 1,
+                        f"Ribbon sample does not have exactly one modeled state: {label}")
+                if "01 · Exposed stretch" in row:
+                    require(int(row["01 · Exposed stretch"]) in (0, 1)
+                            and (not int(row["01 · Exposed stretch"]) or sun == 1),
+                            f"Exposed highlight includes a shaded sample: {label}")
+    elif panel["type"] == "table" and panel["id"] == 17:
+        require(len(rows) == 2 and {row["Window"] for row in rows} == {"Best window", "Most direct sun"},
+                f"Practical recommendation must show best and worst: {label}")
+        for row in rows:
+            hour = int(row["Departure"].split(":")[0])
+            require(8 <= hour <= 17, f"Recommendation includes an impractical hour: {label}")
+        best = next(row for row in rows if row["Window"] == "Best window")
+        worst = next(row for row in rows if row["Window"] == "Most direct sun")
+        require(float(best["Sun minutes"]) <= float(worst["Sun minutes"]),
+                f"Best exposure exceeds worst exposure: {label}")
+    elif panel["type"] == "table" and panel["id"] == 23:
+        require(len(rows) == 3, f"Expected the three other configured walks: {label}")
+        require(any(row["Decision"] == "No detour needed" for row in rows),
+                f"Sub-minute savings must say No detour needed: {label}")
+    elif panel["type"] == "geomap":
+        for row in rows:
+            if "latitude" in row and "longitude" in row:
+                require(isinstance(row["latitude"], (int, float))
+                        and isinstance(row["longitude"], (int, float))
+                        and 12 < row["latitude"] < 14 and 79 < row["longitude"] < 82,
+                        f"Map point is not a Chennai coordinate: {label}")
+            if panel["id"] in (13, 14, 15) and "shaded" in row:
+                require(row["shaded"] in (0, 1) and row.get("variant") in ("fastest", "shade"),
+                        f"Shadow clock is missing a real route state: {label}")
+        if panel["id"] in (13, 14, 15):
+            require(len(rows) == 16 and {row["variant"] for row in rows} == {"shade"},
+                    f"Shadow clock must show only the same stored 5 m exposed segment: {label}")
+            require([row["sample"] for row in rows] == list(range(16, 32)),
+                    f"Shadow clock segment does not match the noon-computed exposed run: {label}")
+
+
 def validate_rows(panel, rows, context):
+    if context.startswith("shaderoute-same-walk"):
+        validate_story_rows(panel, rows)
+        return
     label = f"{context}, panel {panel['id']} ({panel['title']})"
     require(rows, f"Empty required panel: {label}")
     if panel["type"] == "stat":
@@ -569,7 +694,7 @@ def main():
         parser.error("--cloud-only cannot be combined with local or file-based readback")
     dashboards = [
         json.loads((ROOT / "grafana" / "dashboards" / f"{uid}.json").read_text())
-        for uid in ("shaderoute-main", "shaderoute-health", "shaderoute-public")
+        for uid in ("shaderoute-main", "shaderoute-health", "shaderoute-public", "shaderoute-same-walk")
     ]
     for dashboard in dashboards:
         validate_shape(dashboard)

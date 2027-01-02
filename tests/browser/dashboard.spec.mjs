@@ -336,3 +336,147 @@ test('Cloud public replay displays every panel without an authenticated session'
   const privateDashboard = await page.request.get(`${url.origin}/api/dashboards/uid/shaderoute-main`);
   expect([401, 403]).toContain(privateDashboard.status());
 });
+
+test('Cloud public Same Walk story renders and measures desktop and phone loads', async ({ page }) => {
+  test.skip(!process.env.GRAFANA_SAME_WALK_PUBLIC_URL, 'Set GRAFANA_SAME_WALK_PUBLIC_URL to the new personal Cloud share');
+  test.setTimeout(180000);
+  const url = new URL(process.env.GRAFANA_SAME_WALK_PUBLIC_URL);
+  expect(url.origin).toBe('https://gowthamb1711.grafana.net');
+  expect(url.pathname).toMatch(/^\/public-dashboards\/[a-z0-9]+$/);
+  expect(await page.context().cookies(url.origin)).toEqual([]);
+  const accessToken = url.pathname.split('/').at(-1);
+  const metadata = await page.request.get(`${url.origin}/api/public/dashboards/${accessToken}`);
+  expect(metadata.status()).toBe(200);
+  const { dashboard } = await metadata.json();
+  expect(dashboard.uid).toBe('shaderoute-same-walk');
+  expect(dashboard.refresh).toBe('');
+  expect(dashboard.templating?.list ?? []).toEqual([]);
+  expect(dashboard.panels).toHaveLength(30);
+  const dataPanels = dashboard.panels.filter(panel => panel.targets?.length);
+  const chapters = [
+    '01 / THE CHOICE',
+    '02 / WALK REPLAY',
+    '03 / SHADOW CLOCK',
+    '04 / THE STREET',
+    '05 / HOW WE KNOW',
+  ];
+  for (const chapter of chapters) {
+    expect(dashboard.panels.some(panel => panel.title === chapter), chapter).toBeTruthy();
+  }
+
+  const failures = [];
+  const queryLoads = [];
+  const imageStatuses = [];
+  const osmTiles = [];
+  const satelliteTiles = [];
+  const transfers = [];
+  let device = 'desktop';
+  const network = await page.context().newCDPSession(page);
+  const requestDevices = new Map();
+  await network.send('Network.enable');
+  network.on('Network.responseReceived', event => requestDevices.set(event.requestId, device));
+  network.on('Network.loadingFinished', event => transfers.push({
+    device: requestDevices.get(event.requestId) ?? device,
+    bytes: event.encodedDataLength,
+  }));
+  page.on('response', response => {
+    const resource = new URL(response.url());
+    if (resource.hostname.endsWith('tile.openstreetmap.org')) osmTiles.push(response.status());
+    if (resource.hostname.endsWith('arcgisonline.com')
+      && resource.pathname.includes('/World_Imagery/MapServer/tile/')) satelliteTiles.push(response.status());
+    if (resource.hostname === 'raw.githubusercontent.com'
+      && resource.pathname.includes('/docs/images/')) imageStatuses.push(response.status());
+    const queryPrefix = `/api/public/dashboards/${accessToken}/panels/`;
+    if (!resource.pathname.startsWith(queryPrefix) || !resource.pathname.endsWith('/query')) return;
+    const loadDevice = device;
+    const panelId = Number(resource.pathname.split('/').at(-2));
+    queryLoads.push((async () => {
+      expect(response.status()).toBe(200);
+      const body = await response.body();
+      const results = Object.values(JSON.parse(body.toString()).results ?? {});
+      expect(results.length).toBeGreaterThan(0);
+      for (const result of results) {
+        if (result.error) failures.push(result.error);
+        expect(result.error).toBeFalsy();
+        expect(result.frames?.some(frame => frame.data?.values?.some(column => column.length > 0))).toBeTruthy();
+      }
+      const sizes = await response.request().sizes();
+      return {
+        device: loadDevice,
+        panel: panelId,
+        decodedBytes: body.length,
+        transferredBytes: sizes.responseBodySize,
+        rows: results.reduce((sum, result) => sum + result.frames.reduce(
+          (count, frame) => count + (frame.data.values[0]?.length ?? 0), 0), 0),
+      };
+    })());
+  });
+
+  await mkdir(screenshots, { recursive: true });
+  for (const mobile of [false, true]) {
+    device = mobile ? 'mobile' : 'desktop';
+    await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1280, height: 1000 });
+    await page.goto(url.href, { waitUntil: 'networkidle' });
+    const closeMenu = page.getByRole('button', { name: 'Close menu', exact: true });
+    if (await closeMenu.isVisible()) await closeMenu.click();
+    await expect(page.getByText('ShadeRoute — Same walk. Different sun.', { exact: false }).first()).toBeVisible();
+    await loadAllPanels(page, dashboard.panels.length);
+    for (const region of await page.getByRole('region').all()) {
+      await region.scrollIntoViewIfNeeded();
+      const heading = await region.getByRole('heading').first().innerText();
+      await expect(region.getByText('No data', { exact: true }), heading).toHaveCount(0);
+      await expect(region.getByText('Data is missing a time field', { exact: true }), heading).toHaveCount(0);
+    }
+    await expect.poll(
+      () => queryLoads.length,
+      { timeout: 30000, message: `${device} public panels must complete their queries` },
+    ).toBe((mobile ? dataPanels.length * 2 : dataPanels.length));
+    await Promise.all(queryLoads);
+    await page.setViewportSize(mobile ? { width: 390, height: 2000 } : { width: 1280, height: 1200 });
+    for (const chapter of chapters) {
+      const region = page.getByRole('region').filter({
+        has: page.getByRole('heading', { name: chapter, exact: true }),
+      });
+      await expect(region).toBeVisible();
+      await region.evaluate(element => window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - 56));
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.screenshot({
+        path: `${screenshots}/shaderoute-same-walk-${mobile ? 'phone' : 'desktop'}-${chapter.slice(0, 2)}.png`,
+      });
+    }
+  }
+  const queryPayloads = await Promise.all(queryLoads);
+  expect(queryPayloads.filter(item => item.device === 'desktop')).toHaveLength(dataPanels.length);
+  expect(queryPayloads.filter(item => item.device === 'mobile')).toHaveLength(dataPanels.length);
+  expect(failures).toEqual([]);
+  expect(imageStatuses.length).toBeGreaterThan(0);
+  expect(imageStatuses.every(status => status === 200)).toBeTruthy();
+  expect(osmTiles.length).toBeGreaterThan(0);
+  expect(osmTiles.every(status => status === 200)).toBeTruthy();
+  expect(satelliteTiles.length).toBeGreaterThan(0);
+  expect(satelliteTiles.every(status => status === 200)).toBeTruthy();
+  const payloadReport = {
+    measuredAt: new Date().toISOString(),
+    unit: 'bytes; query responses exclude dashboards assets, map tiles, and HTTP headers',
+    loads: ['desktop', 'mobile'].map(loadDevice => {
+      const panels = queryPayloads.filter(item => item.device === loadDevice);
+      return {
+        device: loadDevice,
+        queries: panels.length,
+        decodedQueryBytes: panels.reduce((sum, item) => sum + item.decodedBytes, 0),
+        transferredQueryBodyBytes: panels.reduce((sum, item) => sum + item.transferredBytes, 0),
+        fullHttpBytes: transfers.filter(item => item.device === loadDevice).reduce(
+          (sum, item) => sum + item.bytes, 0),
+        returnedRows: panels.reduce((sum, item) => sum + item.rows, 0),
+      };
+    }),
+    mapTileResponses: { osm: osmTiles.length, satellite: satelliteTiles.length },
+    imageResponses: imageStatuses.length,
+  };
+  await writeFile(
+    `${screenshots}/shaderoute-same-walk-payload.json`,
+    JSON.stringify(payloadReport, null, 2) + '\n',
+  );
+  console.log('SAME_WALK_PUBLIC_PAYLOAD', JSON.stringify(payloadReport));
+  await network.detach();
+});
