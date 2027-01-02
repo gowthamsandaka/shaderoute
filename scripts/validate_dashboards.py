@@ -282,6 +282,13 @@ def validate_shape(dashboard):
                 if "route_hour_summary" in target["rawSql"] or "point_shade" in target["rawSql"]:
                     require("2026-05-21" in target["rawSql"], "Public replay is not fixed")
     if uid == "shaderoute-same-walk":
+        for index, panel in enumerate(panels):
+            a = panel["gridPos"]
+            for other in panels[index + 1:]:
+                b = other["gridPos"]
+                require(not (a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"]
+                             and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]),
+                        f"Story layout overlaps panels {panel['id']} and {other['id']}")
         require(dashboard["templating"]["list"] == [], "Story dashboard must not depend on public variables")
         require(dashboard["refresh"] == "" and dashboard.get("style") == "dark",
                 "Story dashboard must be dark and have auto-refresh disabled")
@@ -417,6 +424,19 @@ def validate_story_rows(panel, rows):
         require(len(rows) == 3, f"Expected the three other configured walks: {label}")
         require(any(row["Decision"] == "No detour needed" for row in rows),
                 f"Sub-minute savings must say No detour needed: {label}")
+    elif panel["type"] == "table" and panel["id"] == 34:
+        require(len(rows) == 4 and len({row["Journey"] for row in rows}) == 4,
+                f"Today must identify all four configured journeys once: {label}")
+        for row in rows:
+            if row["Departure"].startswith("Unavailable"):
+                require(row["Detour decision"] == "Not evaluated"
+                        and row["Sun saved min"] is None and row["Extra walk min"] is None,
+                        f"Missing live model must not invent a result: {label}")
+            else:
+                hour = int(row["Departure"].split(":")[0])
+                require(8 <= hour <= 17, f"Live departure is outside practical hours: {label}")
+                require(row["Sun saved min"] is not None and row["Extra walk min"] is not None,
+                        f"Live departure has incomplete model metrics: {label}")
     elif panel["type"] == "geomap":
         for row in rows:
             if "latitude" in row and "longitude" in row:

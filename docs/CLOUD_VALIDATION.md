@@ -2,6 +2,12 @@
 
 ## Current public presentation
 
+The current **Same walk. Different sun.** entry is documented separately in
+[the live/replay revision and comparison report](./SHADEROUTE_SAME_WALK.md):
+the same public dashboard URL, 35 panels, 22 query responses per load and
+60,344 decoded query-response bytes. The material below documents the
+preserved original public dashboard and earlier hosting measurements.
+
 [Public story acceptance and screenshots](./PUBLIC_STORY.md) supersede the
 public presentation below: 29 panels, 23 anonymous query responses per
 viewport, four map targets and 1,585 total Cloud panel queries. The historical

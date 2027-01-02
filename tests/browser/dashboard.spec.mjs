@@ -351,7 +351,7 @@ test('Cloud public Same Walk story renders and measures desktop and phone loads'
   expect(dashboard.uid).toBe('shaderoute-same-walk');
   expect(dashboard.refresh).toBe('');
   expect(dashboard.templating?.list ?? []).toEqual([]);
-  expect(dashboard.panels).toHaveLength(30);
+  expect(dashboard.panels).toHaveLength(35);
   const dataPanels = dashboard.panels.filter(panel => panel.targets?.length);
   const chapters = [
     '01 / THE CHOICE',
@@ -399,6 +399,25 @@ test('Cloud public Same Walk story renders and measures desktop and phone loads'
         if (result.error) failures.push(result.error);
         expect(result.error).toBeFalsy();
         expect(result.frames?.some(frame => frame.data?.values?.some(column => column.length > 0))).toBeTruthy();
+        if (panelId === 34) {
+          const frame = result.frames[0];
+          const fields = frame.schema.fields.map(field => field.name);
+          const journeys = frame.data.values[fields.indexOf('Journey')];
+          expect(journeys).toHaveLength(4);
+          expect(new Set(journeys).size).toBe(4);
+          const departures = frame.data.values[fields.indexOf('Departure')];
+          const decisions = frame.data.values[fields.indexOf('Detour decision')];
+          const saved = frame.data.values[fields.indexOf('Sun saved min')];
+          departures.forEach((departure, index) => {
+            if (departure.startsWith('Unavailable')) {
+              expect(decisions[index]).toBe('Not evaluated');
+              expect(saved[index]).toBeNull();
+            } else {
+              expect(departure).toMatch(/^(0[89]|1[0-7]):00 IST$/);
+              expect(typeof saved[index]).toBe('number');
+            }
+          });
+        }
       }
       const sizes = await response.request().sizes();
       return {
@@ -432,6 +451,24 @@ test('Cloud public Same Walk story renders and measures desktop and phone loads'
       { timeout: 30000, message: `${device} public panels must complete their queries` },
     ).toBe((mobile ? dataPanels.length * 2 : dataPanels.length));
     await Promise.all(queryLoads);
+    for (const title of [
+      '01 / THE CHOICE', 'Two clocks · forecast now / summer replay',
+      'Source · OpenStreetMap', 'Source · Meta / WRI canopy', 'Source · Open-Meteo archive',
+    ]) {
+      const region = page.getByRole('region').filter({
+        has: page.getByRole('heading', { name: title, exact: true }),
+      });
+      await region.scrollIntoViewIfNeeded();
+      const iframe = region.locator('iframe');
+      const key = region.frameLocator('iframe').locator(
+        title === '01 / THE CHOICE' ? 'h1' : title.startsWith('Source') ? 'a' : 'summary',
+      );
+      await expect(key).toBeVisible();
+      const bounds = await iframe.boundingBox();
+      const content = await key.boundingBox();
+      expect(content.y).toBeGreaterThanOrEqual(bounds.y);
+      expect(content.y + content.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+    }
     await page.setViewportSize(mobile ? { width: 390, height: 2700 } : { width: 1280, height: 1600 });
     for (const chapter of chapters) {
       const heading = page.getByRole('heading', { name: chapter, exact: true });

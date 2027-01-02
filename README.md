@@ -13,10 +13,13 @@ medical advice, heat-safety advice or a guarantee of a walkable/accessibility-sa
 
 ## Golden Grot entry: Same walk. Different sun.
 
-The new five-chapter dashboard is published in the personal Grafana **ShadeRoute**
+The five-chapter dashboard is published in the personal Grafana **ShadeRoute**
 folder and uses the repository JSON as its source of truth:
 [open the public dashboard](https://gowthamb1711.grafana.net/public-dashboards/b4bd3b0a4ff841cea7dc2ce2a9e0bf8a).
-The prior public dashboard remains available as a backup. See the
+The same entry now leads with today's forecast freshness and modeled departure
+decisions for all configured journeys, before the separately labelled summer
+replay. No new dashboard was created for this revision. The prior public
+dashboard remains available as a backup. See the
 [chapter screenshots, anonymous checks, payload measurements and limitations](./docs/SHADEROUTE_SAME_WALK.md).
 
 ## Award presentation

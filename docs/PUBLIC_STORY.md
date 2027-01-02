@@ -1,5 +1,10 @@
 # ShadeRoute: public story acceptance
 
+This report documents the preserved original public dashboard. For the current
+**Same walk. Different sun.** entry, including today's forecast, comparison
+with Aurora Chaser and the supplied concepts, see
+[the current dashboard report](./SHADEROUTE_SAME_WALK.md).
+
 Target: the Personal Golden Grot category. Only the personal Grafana Free stack
 `https://gowthamb1711.grafana.net`, personal Neon and
 `gowthamsandaka/shaderoute` are used. No paid feature, height-data purchase,

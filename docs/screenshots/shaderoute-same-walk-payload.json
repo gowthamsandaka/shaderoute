@@ -1,26 +1,26 @@
 {
-  "measuredAt": "2027-01-02T09:29:18.296Z",
+  "measuredAt": "2027-01-02T10:11:13.303Z",
   "unit": "bytes; query responses exclude dashboards assets, map tiles, and HTTP headers",
   "loads": [
     {
       "device": "desktop",
-      "queries": 18,
-      "decodedQueryBytes": 58680,
-      "transferredQueryBodyBytes": 42530,
-      "fullHttpBytes": 8787313,
-      "returnedRows": 2189
+      "queries": 22,
+      "decodedQueryBytes": 60344,
+      "transferredQueryBodyBytes": 48588,
+      "fullHttpBytes": 10344251,
+      "returnedRows": 2196
     },
     {
       "device": "mobile",
-      "queries": 18,
-      "decodedQueryBytes": 58680,
-      "transferredQueryBodyBytes": 42527,
-      "fullHttpBytes": 3790261,
-      "returnedRows": 2189
+      "queries": 22,
+      "decodedQueryBytes": 60344,
+      "transferredQueryBodyBytes": 48533,
+      "fullHttpBytes": 3689748,
+      "returnedRows": 2196
     }
   ],
   "mapTileResponses": {
-    "osm": 32,
+    "osm": 40,
     "satellite": 51
   },
   "imageResponses": 4

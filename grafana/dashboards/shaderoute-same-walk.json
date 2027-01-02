@@ -2,7 +2,7 @@
   "id": null,
   "uid": "shaderoute-same-walk",
   "title": "ShadeRoute — Same walk. Different sun.",
-  "description": "Five-chapter, fixed 21 May 2026 Chennai replay for Panagal Park to Valluvar Kottam. Every modeled route, shade state and number is queried from the personal Neon datasource. No auto-refresh.",
+  "description": "Current Chennai forecast and today's modeled departure choices, followed by a five-chapter 21 May 2026 replay. Real personal Neon data; forecasts are not street measurements. No auto-refresh.",
   "tags": ["shaderoute", "golden-grot-2027", "chennai", "summer-replay"],
   "editable": false,
   "style": "dark",
@@ -19,13 +19,54 @@
   "panels": [
     {
       "id": 1, "type": "text", "title": "01 / THE CHOICE",
-      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 4},
-      "options": {"mode": "markdown", "content": "# Same walk. Different sun.\n\n**Chennai summer replay · 21 May 2026 · Panagal Park → Valluvar Kottam · 12:00 IST**"}
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 5},
+      "options": {"mode": "html", "content": "<section style=\"background:linear-gradient(120deg,#091827,#102b3a);color:#F5F1E8;padding:14px 20px;border-left:4px solid #36D6E7;border-radius:12px\"><div style=\"color:#36D6E7;font-size:12px;letter-spacing:3px\">01 / THE CHOICE · CHENNAI</div><h1 style=\"font-size:clamp(26px,3vw,42px);line-height:1.1;margin:10px 0\">Same walk. Different sun.</h1></section>"}
+    },
+    {
+      "id": 31, "type": "stat", "title": "Forecast freshness · IST",
+      "description": "The applicable Open-Meteo forecast hour and fetch timestamp. Six-hour freshness limit is twice the three-hour hosted refresh cadence. Forecast, not a local observation.",
+      "gridPos": {"x": 0, "y": 5, "w": 8, "h": 5},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#F5F1E8"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "/.*/", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "WITH weather AS (SELECT fetched_at FROM weather_hourly WHERE scenario='live' AND ts=date_trunc('hour',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata') SELECT CASE WHEN max(fetched_at) IS NULL THEN 'Unavailable · no forecast for this hour' WHEN max(fetched_at)<now()-interval '6 hours' THEN 'Stale · fetched '||to_char(max(fetched_at) AT TIME ZONE 'Asia/Kolkata','DD Mon HH24:MI')||' IST' ELSE 'Forecast · '||to_char(now() AT TIME ZONE 'Asia/Kolkata','DD Mon HH24:00')||' IST · fetched '||to_char(max(fetched_at) AT TIME ZONE 'Asia/Kolkata','HH24:MI')||' IST' END AS \"Freshness\" FROM weather"}]
+    },
+    {
+      "id": 32, "type": "stat", "title": "Feels like · current forecast hour",
+      "description": "Open-Meteo's forecast apparent temperature at the current Chennai hour. Unavailable or stale weather is explicitly labelled; it is never replaced with the summer archive.",
+      "gridPos": {"x": 8, "y": 5, "w": 8, "h": 5},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "/.*/", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "SELECT CASE WHEN max(fetched_at) IS NULL THEN 'Forecast unavailable' WHEN max(fetched_at)<now()-interval '6 hours' THEN 'Stale forecast · not current' WHEN max(apparent_temperature) IS NULL THEN 'Feels-like unavailable' ELSE round(max(apparent_temperature)::numeric,1)::text||' °C · forecast' END AS \"Feels like now\" FROM weather_hourly WHERE scenario='live' AND ts=date_trunc('hour',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"}]
+    },
+    {
+      "id": 33, "type": "stat", "title": "Least-sun departure ahead · featured walk",
+      "description": "Lowest modeled direct sun among today's remaining whole-hour departures, 08:00–17:00 IST, across both featured routes. Not a safety recommendation.",
+      "gridPos": {"x": 16, "y": 5, "w": 8, "h": 5},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#36D6E7"}}, "overrides": []},
+      "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "/.*/", "values": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "WITH choice AS (SELECT * FROM route_hour_summary WHERE scenario='live' AND date=(now() AT TIME ZONE 'Asia/Kolkata')::date AND trip_id='panagal_to_valluvar' AND hour_local BETWEEN greatest(8,extract(hour FROM now() AT TIME ZONE 'Asia/Kolkata')::int+1) AND 17 AND updated_at>=now()-interval '6 hours' ORDER BY sun_minutes,walking_minutes,hour_local,variant LIMIT 1) SELECT CASE WHEN max(hour_local) IS NULL THEN 'No current departure model ahead' ELSE lpad(max(hour_local)::text,2,'0')||':00 IST · '||max(CASE variant WHEN 'shade' THEN 'More shade' ELSE 'Fastest' END)||' · '||round(max(sun_minutes)::numeric,1)::text||' min sun' END AS \"Next departure\" FROM choice"}]
+    },
+    {
+      "id": 34, "type": "table", "title": "Today · least-sun departures for every modeled journey",
+      "description": "All configured journeys, not arbitrary route search. Best remaining whole-hour model, 08:00–17:00 IST. Requires both variants refreshed within six hours. Missing, incomplete or stale models are explicitly marked. Lower direct sun does not mean safe.",
+      "gridPos": {"x": 0, "y": 10, "w": 24, "h": 8},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
+      "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "filterable": false}, "decimals": 1}, "overrides": []},
+      "options": {"showHeader": true, "cellHeight": "lg", "footer": {"show": false}},
+      "targets": [{"refId": "A", "format": "table", "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"}, "rawSql": "WITH trips AS (SELECT trip_id,min(from_label||' → '||to_label) AS walk FROM routes GROUP BY trip_id), paired AS (SELECT trip_id,hour_local,max(sun_minutes) FILTER (WHERE variant='fastest') AS fastest_sun,max(sun_minutes) FILTER (WHERE variant='shade') AS shade_sun,max(walking_minutes) FILTER (WHERE variant='fastest') AS fastest_walk,max(walking_minutes) FILTER (WHERE variant='shade') AS shade_walk FROM route_hour_summary WHERE scenario='live' AND date=(now() AT TIME ZONE 'Asia/Kolkata')::date AND hour_local BETWEEN greatest(8,extract(hour FROM now() AT TIME ZONE 'Asia/Kolkata')::int+1) AND 17 AND updated_at>=now()-interval '6 hours' GROUP BY trip_id,hour_local HAVING count(DISTINCT variant)=2), ranked AS (SELECT *,row_number() OVER(PARTITION BY trip_id ORDER BY least(fastest_sun,shade_sun),hour_local) AS rank FROM paired) SELECT t.walk AS \"Journey\",CASE WHEN r.hour_local IS NULL THEN 'Unavailable · no fresh complete model ahead' ELSE lpad(r.hour_local::text,2,'0')||':00 IST' END AS \"Departure\",CASE WHEN r.hour_local IS NULL THEN 'Not evaluated' WHEN r.fastest_sun-r.shade_sun<1 THEN 'No detour needed' ELSE 'Shade route reduces modeled sun' END AS \"Detour decision\",round((r.fastest_sun-r.shade_sun)::numeric,1) AS \"Sun saved min\",round((r.shade_walk-r.fastest_walk)::numeric,1) AS \"Extra walk min\" FROM trips t LEFT JOIN ranked r ON r.trip_id=t.trip_id AND r.rank=1 ORDER BY t.walk LIMIT 20"}]
+    },
+    {
+      "id": 35, "type": "text", "title": "Two clocks · forecast now / summer replay",
+      "gridPos": {"x": 0, "y": 18, "w": 24, "h": 8},
+      "options": {"mode": "html", "content": "<section style=\"background:#0b2030;color:#F5F1E8;padding:12px;border-radius:12px;font-size:13px;line-height:1.4\"><h2 style=\"color:#36D6E7;font-size:20px;margin:0 0 8px\">Forecast now. Evidence from summer.</h2><p style=\"margin:8px 0\">Forecast refresh requested every 3h. Reload for stored updates. Older than 6h = stale. Not a sensor feed.</p><p style=\"margin:8px 0\">Below: <strong>21 May 2026 · 12:00 IST</strong>, Panagal Park → Valluvar Kottam. Cyan shade / amber sun.</p><details><summary style=\"color:#F5AA3B;cursor:pointer\">Can I choose any origin and destination?</summary><p>Not yet. The model contains four configured journeys. Arbitrary routes require an input application and a bounded routing/shadow-model service. This public Grafana dashboard cannot accept free-form routes or execute that computation. No route search or live tracking is being implied.</p></details></section>"}
     },
     {
       "id": 2, "type": "stat", "title": "Less modelled sun",
       "description": "Fastest-route direct-sun minutes minus shade-route direct-sun minutes at noon, from the stored replay.",
-      "gridPos": {"x": 0, "y": 4, "w": 8, "h": 5},
+      "gridPos": {"x": 0, "y": 26, "w": 8, "h": 5},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "#36D6E7"}}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
@@ -34,7 +75,7 @@
     {
       "id": 3, "type": "stat", "title": "Extra walking",
       "description": "Shade-route walking minutes minus fastest-route walking minutes for the same stored noon scenario.",
-      "gridPos": {"x": 8, "y": 4, "w": 8, "h": 5},
+      "gridPos": {"x": 8, "y": 26, "w": 8, "h": 5},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "#36D6E7"}}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
@@ -43,7 +84,7 @@
     {
       "id": 4, "type": "stat", "title": "Feels like at noon",
       "description": "Open-Meteo apparent temperature for the stored archive hour; not a measured street or shaded temperature.",
-      "gridPos": {"x": 16, "y": 4, "w": 8, "h": 5},
+      "gridPos": {"x": 16, "y": 26, "w": 8, "h": 5},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"unit": "celsius", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
@@ -52,7 +93,7 @@
     {
       "id": 5, "type": "geomap",       "title": "Panagal Park (start) → Valluvar Kottam (finish)",
       "description": "Both paths use stored OSM walking-network routes sampled every 5 m. Amber is fastest; cyan is shade-preferring. START / FINISH markers identify the shared endpoints. Satellite imagery is a basemap only; it is not model input.",
-      "gridPos": {"x": 0, "y": 9, "w": 24, "h": 20},
+      "gridPos": {"x": 0, "y": 31, "w": 24, "h": 20},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, "overrides": []},
       "options": {
@@ -76,13 +117,13 @@
     },
     {
       "id": 6, "type": "text", "title": "02 / WALK REPLAY",
-      "gridPos": {"x": 0, "y": 29, "w": 24, "h": 4},
-      "options": {"mode": "markdown", "content": "# Replay the walk.\n\n**Segment replay · stored 5 m samples.** Grafana's built-in public panels cannot reliably animate a walker or expose a play/scrub control. Hover the real sample bars to inspect shade versus direct sun; this is not an interpolated animation."}
+      "gridPos": {"x": 0, "y": 51, "w": 24, "h": 5},
+      "options": {"mode": "html", "content": "<section style=\"background:#0b2030;color:#F5F1E8;padding:14px;border-left:4px solid #36D6E7;border-radius:12px\"><div style=\"color:#36D6E7;letter-spacing:2px;font-size:12px\">02 / WALK REPLAY</div><h1 style=\"font-size:clamp(24px,3vw,40px);margin:10px 0\">Replay the walk.</h1><p style=\"margin:8px 0;font-size:13px\">Real 5 m shade/sun samples · segment replay, not animation.</p></section>"}
     },
     {
       "id": 7, "type": "stat", "title": "Fastest · estimated direct sun · full walk",
       "description": "Stored noon direct-sun total for the fastest route.",
-      "gridPos": {"x": 0, "y": 33, "w": 12, "h": 4},
+      "gridPos": {"x": 0, "y": 56, "w": 12, "h": 4},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
@@ -91,7 +132,7 @@
     {
       "id": 8, "type": "stat", "title": "More shade · estimated direct sun · full walk",
       "description": "Stored noon direct-sun total for the shade-preferring route.",
-      "gridPos": {"x": 12, "y": 33, "w": 12, "h": 4},
+      "gridPos": {"x": 12, "y": 56, "w": 12, "h": 4},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "#36D6E7"}}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
@@ -100,7 +141,7 @@
     {
       "id": 9, "type": "barchart", "title": "Fastest route · 5 m shade ribbon",
       "description": "Every category is an ordered 5 m sample from the stored noon point-shade output. Cyan means shaded; amber means direct sun.",
-      "gridPos": {"x": 0, "y": 37, "w": 12, "h": 5},
+      "gridPos": {"x": 0, "y": 60, "w": 12, "h": 5},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"min": 0, "max": 1, "decimals": 0, "color": {"mode": "fixed", "fixedColor": "#36D6E7"}}, "overrides": [
         {"matcher": {"id": "byName", "options": "Shade"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#36D6E7"}}]},
@@ -112,7 +153,7 @@
     {
       "id": 10, "type": "barchart", "title": "More shade route · 5 m shade ribbon",
       "description": "Every category is an ordered 5 m sample from the stored noon point-shade output. Cyan means shaded; amber means direct sun.",
-      "gridPos": {"x": 12, "y": 37, "w": 12, "h": 5},
+      "gridPos": {"x": 12, "y": 60, "w": 12, "h": 5},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"min": 0, "max": 1, "decimals": 0, "color": {"mode": "fixed", "fixedColor": "#36D6E7"}}, "overrides": [
         {"matcher": {"id": "byName", "options": "Shade"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#36D6E7"}}]},
@@ -123,18 +164,18 @@
     },
     {
       "id": 11, "type": "text", "title": "03 / SHADOW CLOCK",
-      "gridPos": {"x": 0, "y": 42, "w": 24, "h": 4},
-      "options": {"mode": "markdown", "content": "# A street's shadow clock.\n\n**One real route segment · three stored shadow-mask times.** Each view uses the same samples from the noon-computed exposed run; only the modeled 08:00, 12:00 or 16:00 shade state changes."}
+      "gridPos": {"x": 0, "y": 65, "w": 24, "h": 5},
+      "options": {"mode": "html", "content": "<section style=\"background:#0b2030;color:#F5F1E8;padding:14px;border-left:4px solid #36D6E7;border-radius:12px\"><div style=\"color:#36D6E7;letter-spacing:2px;font-size:12px\">03 / SHADOW CLOCK</div><h1 style=\"font-size:clamp(24px,3vw,40px);margin:10px 0\">A street's shadow clock.</h1><p style=\"margin:8px 0;font-size:13px\">Same segment. Three hours. Route samples, not full shadows.</p></section>"}
     },
     {
       "id": 12, "type": "text", "title": "Sun arc · three replay moments",
-      "gridPos": {"x": 0, "y": 46, "w": 24, "h": 8},
+      "gridPos": {"x": 0, "y": 70, "w": 24, "h": 8},
       "options": {"mode": "markdown", "content": "![Schematic sun arc at 08:00, 12:00 and 16:00 IST; not to scale](https://raw.githubusercontent.com/gowthamsandaka/shaderoute/main/docs/images/shadow-clock-arc.svg)\n\n*Cyan = modeled shade · amber = modeled direct sun. Maps show stored route-sample mask states, not full-block shadows.*"}
     },
     {
       "id": 13, "type": "geomap", "title": "08:00 IST · same exposed segment",
       "description": "Stored 08:00 mask classifications for the noon-computed longest exposed run on the more-shade route. Same 5 m samples and map extent in all three views.",
-      "gridPos": {"x": 0, "y": 54, "w": 8, "h": 12},
+      "gridPos": {"x": 0, "y": 78, "w": 8, "h": 12},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, "overrides": [{"matcher": {"id": "byName", "options": "shaded"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, {"id": "mappings", "value": [{"type": "value", "options": {"0": {"text": "Direct sun", "color": "#F5AA3B", "index": 0}, "1": {"text": "Shade", "color": "#36D6E7", "index": 1}}}]}, {"id": "thresholds", "value": {"mode": "absolute", "steps": [{"color": "#F5AA3B"}, {"color": "#36D6E7", "value": 1}]}}]}]},
       "options": {"basemap": {"name": "OpenStreetMap", "type": "osm-standard", "config": {}}, "controls": {"showZoom": true, "mouseWheelZoom": false, "showAttribution": true, "showScale": true, "showMeasure": false, "showDebug": false}, "view": {"id": "fit", "allLayers": true, "padding": 12, "zoom": 16}, "tooltip": {"mode": "details"}, "layers": [{"name": "More-shade route · cyan shade / amber direct sun", "type": "markers", "tooltip": true, "filterData": {"id": "byRefId", "options": "A"}, "location": {"mode": "coords", "latitude": "latitude", "longitude": "longitude"}, "config": {"showLegend": true, "style": {"color": {"field": "shaded", "fixed": "#F5AA3B"}, "size": {"fixed": 5, "min": 3, "max": 7}, "opacity": 0.9, "symbol": {"mode": "fixed", "fixed": "img/icons/marker/circle.svg"}}}}]},
@@ -143,7 +184,7 @@
     {
       "id": 14, "type": "geomap", "title": "12:00 IST · same exposed segment",
       "description": "Stored noon mask classifications for the noon-computed longest exposed run on the more-shade route.",
-      "gridPos": {"x": 8, "y": 54, "w": 8, "h": 12},
+      "gridPos": {"x": 8, "y": 78, "w": 8, "h": 12},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, "overrides": [{"matcher": {"id": "byName", "options": "shaded"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, {"id": "mappings", "value": [{"type": "value", "options": {"0": {"text": "Direct sun", "color": "#F5AA3B", "index": 0}, "1": {"text": "Shade", "color": "#36D6E7", "index": 1}}}]}, {"id": "thresholds", "value": {"mode": "absolute", "steps": [{"color": "#F5AA3B"}, {"color": "#36D6E7", "value": 1}]}}]}]},
       "options": {"basemap": {"name": "OpenStreetMap", "type": "osm-standard", "config": {}}, "controls": {"showZoom": true, "mouseWheelZoom": false, "showAttribution": true, "showScale": true, "showMeasure": false, "showDebug": false}, "view": {"id": "fit", "allLayers": true, "padding": 12, "zoom": 16}, "tooltip": {"mode": "details"}, "layers": [{"name": "More-shade route · cyan shade / amber direct sun", "type": "markers", "tooltip": true, "filterData": {"id": "byRefId", "options": "A"}, "location": {"mode": "coords", "latitude": "latitude", "longitude": "longitude"}, "config": {"showLegend": true, "style": {"color": {"field": "shaded", "fixed": "#F5AA3B"}, "size": {"fixed": 5, "min": 3, "max": 7}, "opacity": 0.9, "symbol": {"mode": "fixed", "fixed": "img/icons/marker/circle.svg"}}}}]},
@@ -152,7 +193,7 @@
     {
       "id": 15, "type": "geomap", "title": "16:00 IST · same exposed segment",
       "description": "Stored 16:00 mask classifications for the noon-computed longest exposed run on the more-shade route.",
-      "gridPos": {"x": 16, "y": 54, "w": 8, "h": 12},
+      "gridPos": {"x": 16, "y": 78, "w": 8, "h": 12},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, "overrides": [{"matcher": {"id": "byName", "options": "shaded"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, {"id": "mappings", "value": [{"type": "value", "options": {"0": {"text": "Direct sun", "color": "#F5AA3B", "index": 0}, "1": {"text": "Shade", "color": "#36D6E7", "index": 1}}}]}, {"id": "thresholds", "value": {"mode": "absolute", "steps": [{"color": "#F5AA3B"}, {"color": "#36D6E7", "value": 1}]}}]}]},
       "options": {"basemap": {"name": "OpenStreetMap", "type": "osm-standard", "config": {}}, "controls": {"showZoom": true, "mouseWheelZoom": false, "showAttribution": true, "showScale": true, "showMeasure": false, "showDebug": false}, "view": {"id": "fit", "allLayers": true, "padding": 12, "zoom": 16}, "tooltip": {"mode": "details"}, "layers": [{"name": "More-shade route · cyan shade / amber direct sun", "type": "markers", "tooltip": true, "filterData": {"id": "byRefId", "options": "A"}, "location": {"mode": "coords", "latitude": "latitude", "longitude": "longitude"}, "config": {"showLegend": true, "style": {"color": {"field": "shaded", "fixed": "#F5AA3B"}, "size": {"fixed": 5, "min": 3, "max": 7}, "opacity": 0.9, "symbol": {"mode": "fixed", "fixed": "img/icons/marker/circle.svg"}}}}]},
@@ -161,7 +202,7 @@
     {
       "id": 16, "type": "barchart", "title": "Estimated sun by departure time · noon marked",
       "description": "Two stored route series only; one point per departure hour. Noon is the 12:00 IST category. All values are modeled direct-sun minutes for the featured walk.",
-      "gridPos": {"x": 0, "y": 66, "w": 24, "h": 9},
+      "gridPos": {"x": 0, "y": 90, "w": 24, "h": 9},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"unit": "m", "decimals": 1, "min": 0, "color": {"mode": "palette-classic"}}, "overrides": [
         {"matcher": {"id": "byName", "options": "Fastest · sun minutes"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#F5AA3B"}}]},
@@ -173,7 +214,7 @@
     {
       "id": 17, "type": "table", "title": "Best and worst departure · practical hours 08:00–17:00 IST",
       "description": "The lowest and highest stored route exposure across both routes in practical hours 08:00–17:00. This is a sampled model comparison, not a safety recommendation.",
-      "gridPos": {"x": 0, "y": 75, "w": 24, "h": 6},
+      "gridPos": {"x": 0, "y": 99, "w": 24, "h": 6},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"decimals": 1, "custom": {"width": 180, "wrapText": true}}, "overrides": [{"matcher": {"id": "byName", "options": "Sun minutes"}, "properties": [{"id": "unit", "value": "m"}]}]},
       "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
@@ -181,13 +222,13 @@
     },
     {
       "id": 18, "type": "text", "title": "04 / THE STREET",
-      "gridPos": {"x": 0, "y": 81, "w": 24, "h": 4},
-      "options": {"mode": "markdown", "content": "# Where the shade runs out.\n\nThe pin and amber strip mark the longest contiguous noon sun-run on the **more-shade route**, computed from stored 5 m point-shade rows."}
+      "gridPos": {"x": 0, "y": 105, "w": 24, "h": 5},
+      "options": {"mode": "html", "content": "<section style=\"background:#0b2030;color:#F5F1E8;padding:14px;border-left:4px solid #F5AA3B;border-radius:12px\"><div style=\"color:#F5AA3B;letter-spacing:2px;font-size:12px\">04 / THE STREET</div><h1 style=\"font-size:clamp(24px,3vw,40px);margin:10px 0\">Where the shade runs out.</h1><p style=\"margin:8px 0;font-size:13px\">Longest exposed noon stretch. Computed, not photographed.</p></section>"}
     },
     {
       "id": 19, "type": "geomap", "title": "01 · Longest exposed stretch · more-shade route",
       "description": "The amber points are the contiguous longest unshaded run computed from the noon model. Pin 01 is its midpoint, not a named tree or measured street-temperature location.",
-      "gridPos": {"x": 0, "y": 85, "w": 14, "h": 14},
+      "gridPos": {"x": 0, "y": 110, "w": 14, "h": 14},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, "overrides": []},
       "options": {"basemap": {"name": "Esri World Imagery", "type": "esri-xyz", "config": {"server": "world-imagery"}}, "controls": {"showZoom": true, "mouseWheelZoom": false, "showAttribution": true, "showScale": true, "showMeasure": false, "showDebug": false}, "view": {"id": "fit", "allLayers": true, "padding": 18, "zoom": 17}, "tooltip": {"mode": "details"}, "layers": [
@@ -202,7 +243,7 @@
     {
       "id": 20, "type": "stat", "title": "You're here · 01 / exposed stretch",
       "description": "This highlight is computed from stored noon point-shade samples; it is not a street-temperature measurement.",
-      "gridPos": {"x": 14, "y": 85, "w": 10, "h": 4},
+      "gridPos": {"x": 14, "y": 110, "w": 10, "h": 4},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"unit": "none", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "/.*/", "values": false}},
@@ -211,7 +252,7 @@
     {
       "id": 21, "type": "barchart", "title": "Shade along the walk · highlighted run is 01",
       "description": "Cyan/amber segments are the stored noon state for the shade-preferring route. The brighter stacked bar marks the longest contiguous direct-sun run.",
-      "gridPos": {"x": 14, "y": 89, "w": 10, "h": 6},
+      "gridPos": {"x": 14, "y": 114, "w": 10, "h": 6},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"min": 0, "max": 1, "decimals": 0, "color": {"mode": "fixed", "fixedColor": "#36D6E7"}}, "overrides": [
         {"matcher": {"id": "byName", "options": "Shade"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#36D6E7"}}]},
@@ -223,13 +264,13 @@
     },
     {
       "id": 22, "type": "text", "title": "Street photo · pending",
-      "gridPos": {"x": 0, "y": 99, "w": 12, "h": 8},
+      "gridPos": {"x": 0, "y": 124, "w": 12, "h": 8},
       "options": {"mode": "markdown", "content": "## Street photo · pending\n\n**This is a placeholder for your own field photo, not evidence.** Add a public-safe image as `docs/photos/panagal-valluvar-12-noon-north.jpg` and record its date, hour, direction and consent in [`docs/photos/README.md`](https://github.com/gowthamsandaka/shaderoute/blob/main/docs/photos/README.md)."}
     },
     {
       "id": 23, "type": "table", "title": "Other walks · worth the detour at noon?",
       "description": "Three other configured walks; the decision uses unrounded sun savings. Less than one minute is labelled No detour needed.",
-      "gridPos": {"x": 12, "y": 99, "w": 12, "h": 8},
+      "gridPos": {"x": 12, "y": 124, "w": 12, "h": 8},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"decimals": 1, "custom": {"wrapText": true, "width": 140}}, "overrides": []},
       "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
@@ -237,33 +278,33 @@
     },
     {
       "id": 24, "type": "text", "title": "05 / HOW WE KNOW",
-      "gridPos": {"x": 0, "y": 107, "w": 24, "h": 4},
-      "options": {"mode": "markdown", "content": "# How we know.\n\nOpen data in. A geometric shade estimate out."}
+      "gridPos": {"x": 0, "y": 132, "w": 24, "h": 5},
+      "options": {"mode": "html", "content": "<section style=\"background:#0b2030;color:#F5F1E8;padding:14px;border-left:4px solid #36D6E7;border-radius:12px\"><div style=\"color:#36D6E7;letter-spacing:2px;font-size:12px\">05 / HOW WE KNOW</div><h1 style=\"font-size:clamp(24px,3vw,40px);margin:10px 0\">How we know.</h1><p style=\"margin:8px 0\">Open data in. A geometric shade estimate out.</p></section>"}
     },
     {
       "id": 25, "type": "text", "title": "Model illustration · how the estimate is made",
-      "gridPos": {"x": 0, "y": 111, "w": 24, "h": 18},
-      "options": {"mode": "markdown", "content": "![Model illustration: open street/building/canopy inputs, sun direction, ray-marched shadow grid and sampled walk](https://raw.githubusercontent.com/gowthamsandaka/shaderoute/main/docs/images/shaderoute-model-illustration.svg)\n\n*Model illustration · schematic, not an aerial image or field evidence.*"}
+      "gridPos": {"x": 0, "y": 137, "w": 16, "h": 16},
+      "options": {"mode": "html", "content": "<section style=\"color:#F5F1E8;padding:8px\"><img src=\"https://raw.githubusercontent.com/gowthamsandaka/shaderoute/main/docs/images/shaderoute-method-concept.png\" alt=\"Model illustration from the supplied concept: walking network, buildings, canopy and sun direction\" style=\"width:100%;height:auto;max-height:440px;object-fit:contain;border-radius:12px\"><p style=\"font-size:13px;color:#F5AA3B\">Model illustration · supplied design concept, not real route geometry, model output or field evidence.</p></section>"}
     },
     {
       "id": 26, "type": "text", "title": "Source · OpenStreetMap",
-      "gridPos": {"x": 0, "y": 129, "w": 8, "h": 7},
-      "options": {"mode": "markdown", "content": "### OpenStreetMap\nWalking network & building footprints for the model area.\n\n[ODbL 1.0 · © OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"}
+      "gridPos": {"x": 16, "y": 137, "w": 8, "h": 5},
+      "options": {"mode": "html", "content": "<section style=\"color:#F5F1E8;padding:8px;font-size:13px\"><h3 style=\"color:#36D6E7;margin:0 0 8px\">OpenStreetMap</h3><p>Walking network &amp; building footprints.</p><a href=\"https://www.openstreetmap.org/copyright\">ODbL 1.0 · © OpenStreetMap contributors</a></section>"}
     },
     {
       "id": 27, "type": "text", "title": "Source · Meta / WRI canopy",
-      "gridPos": {"x": 8, "y": 129, "w": 8, "h": 7},
-      "options": {"mode": "markdown", "content": "### Meta / WRI\nGlobal Canopy Height Map v2 · acquisition 14 Feb–18 Apr 2020 · native 1 m data resampled to 2 m.\n\n[CC BY 4.0 · dataset notes](https://data.source.coop/tge-labs/meta-chm-v2/README.md)"}
+      "gridPos": {"x": 16, "y": 142, "w": 8, "h": 5},
+      "options": {"mode": "html", "content": "<section style=\"color:#F5F1E8;padding:8px;font-size:13px\"><h3 style=\"color:#36D6E7;margin:0 0 8px\">Meta / WRI canopy</h3><p>Global Canopy Height Map v2 · imagery 2020 · native 1 m resampled to 2 m.</p><a href=\"https://data.source.coop/tge-labs/meta-chm-v2/README.md\">CC BY 4.0 · dataset notes</a></section>"}
     },
     {
       "id": 28, "type": "text", "title": "Source · Open-Meteo archive",
-      "gridPos": {"x": 16, "y": 129, "w": 8, "h": 7},
-      "options": {"mode": "markdown", "content": "### Open-Meteo archive\nStored Chennai weather for 21 May 2026; weather is held at the selected departure hour through each modeled walk.\n\n[CC BY 4.0 · Open-Meteo](https://open-meteo.com/en/docs)"}
+      "gridPos": {"x": 16, "y": 147, "w": 8, "h": 5},
+      "options": {"mode": "html", "content": "<section style=\"color:#F5F1E8;padding:8px;font-size:13px\"><h3 style=\"color:#36D6E7;margin:0 0 8px\">Open-Meteo</h3><p>Current forecast above; 21 May 2026 archive below. Weather held at departure hour.</p><a href=\"https://open-meteo.com/en/docs\">CC BY 4.0 · Open-Meteo</a></section>"}
     },
     {
       "id": 29, "type": "stat", "title": "Most building heights are estimated",
       "description": "Actual pipeline coverage: the share of building footprints assigned the documented default because OSM height and floor-count tags were unavailable.",
-      "gridPos": {"x": 0, "y": 136, "w": 8, "h": 5},
+      "gridPos": {"x": 0, "y": 153, "w": 8, "h": 5},
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "fg90un5lo1iiof"},
       "fieldConfig": {"defaults": {"unit": "percent", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "#F5AA3B"}}, "overrides": []},
       "options": {"colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
@@ -271,8 +312,8 @@
     },
     {
       "id": 30, "type": "text", "title": "Assumptions, uncertainty and footer",
-      "gridPos": {"x": 8, "y": 136, "w": 16, "h": 10},
-      "options": {"mode": "markdown", "content": "**How to read this:** the model combines OSM buildings and a 1 m canopy-height layer resampled to a 2 m surface grid, ray-marches geometric shadows, and samples each route every 5 m. Walking speed is 4.8 km/h. Direct-sun minutes = walk minutes × (1 − shade fraction). The departure-hour weather value is held through the walk; clouds do not change the geometric shadow mask. Missing OSM building heights use a documented default. Canopy, buildings and sidewalks can differ from current street conditions.\n\nThese are modeled sun-exposure estimates, **not street-temperature measurements, medical advice or a heat-safety guarantee**. The shadow-clock maps classify route samples only; they do not show every building shadow. [View the source on GitHub](https://github.com/gowthamsandaka/shaderoute).\n\n**Modeled sun exposure · not safety advice**"}
+      "gridPos": {"x": 8, "y": 153, "w": 16, "h": 10},
+      "options": {"mode": "html", "content": "<section style=\"color:#F5F1E8;padding:10px\"><h3 style=\"color:#F5AA3B;margin:0 0 12px\">Model estimates, not field measurements.</h3><p>Buildings + canopy → geometric shadows → 5 m walking samples. Weather is forecast or archived; it is not a street sensor.</p><details><summary style=\"cursor:pointer;color:#36D6E7\">Assumptions and uncertainty</summary><p>Native 1 m canopy is resampled to a 2 m grid. Walking speed: 4.8 km/h. Sun minutes = walk minutes × (1 − shade fraction). Weather is held at departure hour; clouds do not change geometric shadows. Missing OSM heights use the documented default. Buildings, canopy and sidewalks may have changed. Route-sample masks do not show every building shadow.</p></details><p><a href=\"https://github.com/gowthamsandaka/shaderoute\">View the source on GitHub</a></p><p style=\"color:#F5AA3B;font-weight:bold\">Modeled sun exposure · not safety advice</p></section>"}
     }
   ]
 }
