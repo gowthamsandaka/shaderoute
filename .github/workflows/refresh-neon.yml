@@ -1,9 +1,9 @@
-name: Three-hour Neon refresh
+name: Hourly Neon refresh
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "17 * * * *"
 
 permissions:
   contents: read
@@ -57,6 +57,7 @@ jobs:
       - name: Refresh weather and live exposure with mandatory TLS
         run: |
           docker run --rm \
+            --env NUMBA_NUM_THREADS=2 \
             --env DB_HOST --env DB_PORT --env DB_NAME --env DB_USER --env DB_PASSWORD --env DB_SSLMODE \
             --volume "$RUNNER_TEMP/model/data:/data" \
             --volume "$GITHUB_WORKSPACE/config:/app/config:ro" \
@@ -77,6 +78,7 @@ jobs:
             exit 1
           }
           docker run --rm \
+            --env NUMBA_NUM_THREADS=2 \
             --env DB_HOST --env DB_PORT --env DB_NAME --env DB_USER --env DB_PASSWORD --env DB_SSLMODE \
             --volume "$RUNNER_TEMP/model/data:/data" \
             --volume "$GITHUB_WORKSPACE/config:/app/config:ro" \

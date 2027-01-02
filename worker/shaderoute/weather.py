@@ -93,6 +93,7 @@ def fetch_live_weather() -> int:
         payload = _get_weather(FORECAST_URL, {
             "latitude": lat, "longitude": lon, "hourly": ",".join(HOURLY_FIELDS),
             "forecast_days": int(settings["weather_forecast_days"]),
+            "past_days": 2,
             "timezone": settings["timezone"],
         })
         records = _hourly_records(payload, "live", fetched_at)
@@ -109,7 +110,7 @@ def fetch_live_weather() -> int:
             ("Open-Meteo live forecast", FORECAST_URL, "CC BY 4.0",
              "Weather data by Open-Meteo.com, CC BY 4.0",
              data_date, fetched_at,
-             "Seven-day hourly forecast; refreshed at most once per hour. Clouds do not change shadow geometry."),
+             "Seven-day forecast plus two days of provider past-hour data; refreshed at most once per hour. Clouds do not change shadow geometry."),
         )
     return count
 

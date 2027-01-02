@@ -7,6 +7,12 @@ Use this naming pattern:
 
 `trip-hour-view.jpg`
 
+For the interactive dashboard, use `interactive-exposed-street.jpg` for your
+own photograph of the selected exposed stretch. Record the selected start/end
+places and the metadata below. The current dashboard intentionally shows
+"Street photo · pending"; adding a file alone does not claim field validation
+or automatically change the panel.
+
 Examples:
 
 - `panagal-valluvar-12-noon-north.jpg`

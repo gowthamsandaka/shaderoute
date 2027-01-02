@@ -102,6 +102,9 @@ def refresh_live() -> None:
         run["rows"] = fetch_live_weather()
     with pipeline_run("calculate_live_route_hours") as run:
         run["rows"] = compute_summaries("live", _today())
+    from shaderoute.routing_model import refresh_edge_hours
+    with pipeline_run("calculate_interactive_edge_hours") as run:
+        run["rows"] = refresh_edge_hours(_today())
 
 
 def _initialized() -> bool:

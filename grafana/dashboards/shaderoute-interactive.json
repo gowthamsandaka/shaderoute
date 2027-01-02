@@ -1,0 +1,1395 @@
+{
+  "uid": "shaderoute-interactive",
+  "title": "ShadeRoute — Choose your walk.",
+  "description": "Interactive landmark routing with pgRouting, hourly weather and date-specific geometric shade. Public story is preserved separately.",
+  "tags": [
+    "ShadeRoute",
+    "interactive",
+    "modelled-shade"
+  ],
+  "schemaVersion": 39,
+  "version": 0,
+  "editable": true,
+  "style": "dark",
+  "timezone": "Asia/Kolkata",
+  "refresh": "",
+  "time": {
+    "from": "now-2h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [],
+    "time_options": [
+      "2h",
+      "24h",
+      "2d"
+    ],
+    "quick_ranges": [
+      {
+        "from": "now-2h",
+        "to": "now",
+        "display": "Last 2 hours"
+      },
+      {
+        "from": "now-24h",
+        "to": "now",
+        "display": "Last 24 hours"
+      },
+      {
+        "from": "now-2d",
+        "to": "now",
+        "display": "Last 2 days"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "start",
+        "label": "Start place",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "fg90un5lo1iiof"
+        },
+        "definition": "SELECT name||' · '||category AS __text,id AS __value FROM routing_places ORDER BY name,id",
+        "query": "SELECT name||' · '||category AS __text,id AS __value FROM routing_places ORDER BY name,id",
+        "includeAll": false,
+        "sort": 1,
+        "options": [],
+        "current": {
+          "text": "Panagal Park · park",
+          "value": "node-2270331348"
+        }
+      },
+      {
+        "name": "end",
+        "label": "End place",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "fg90un5lo1iiof"
+        },
+        "definition": "SELECT name||' · '||category AS __text,id AS __value FROM routing_places WHERE id<>${start:sqlstring} ORDER BY name,id",
+        "query": "SELECT name||' · '||category AS __text,id AS __value FROM routing_places WHERE id<>${start:sqlstring} ORDER BY name,id",
+        "includeAll": false,
+        "sort": 1,
+        "options": [],
+        "current": {
+          "text": "Natesan Park · park",
+          "value": "way-28085766"
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "Noon",
+        "enable": true,
+        "hide": true,
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "fg90un5lo1iiof"
+        },
+        "iconColor": "#ffbf61",
+        "target": {
+          "refId": "Anno",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT (((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date+interval '12 hours') AT TIME ZONE 'Asia/Kolkata') AS time, '12:00 IST · noon' AS text"
+        }
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Preserved public story",
+      "type": "link",
+      "url": "https://gowthamb1711.grafana.net/public-dashboards/b4bd3b0a4ff841cea7dc2ce2a9e0bf8a",
+      "targetBlank": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "canvas",
+      "title": "Your answer",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 10
+      },
+      "options": {
+        "inlineEditing": false,
+        "panZoom": false,
+        "zoomToContent": false,
+        "showAdvancedTypes": false,
+        "root": {
+          "name": "ShadeRoute verdict",
+          "type": "frame",
+          "background": {
+            "color": {
+              "fixed": "#157354",
+              "field": "decision"
+            }
+          },
+          "elements": [
+            {
+              "name": "brand",
+              "type": "text",
+              "placement": {
+                "left": 24,
+                "right": 24,
+                "top": 12,
+                "height": 28
+              },
+              "constraint": {
+                "horizontal": "leftright",
+                "vertical": "top"
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#f4eee2"
+                },
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "SHADEROUTE / SAME WALK. DIFFERENT SUN.",
+                  "field": ""
+                }
+              }
+            },
+            {
+              "name": "verdict",
+              "type": "metric-value",
+              "placement": {
+                "left": 24,
+                "right": 24,
+                "top": 40,
+                "height": 104
+              },
+              "constraint": {
+                "horizontal": "leftright",
+                "vertical": "top"
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "size": 32,
+                "color": {
+                  "fixed": "#f4eee2"
+                },
+                "text": {
+                  "mode": "field",
+                  "fixed": "",
+                  "field": "verdict"
+                }
+              }
+            },
+            {
+              "name": "tradeoff",
+              "type": "metric-value",
+              "placement": {
+                "left": 24,
+                "right": 24,
+                "top": 146,
+                "height": 70
+              },
+              "constraint": {
+                "horizontal": "leftright",
+                "vertical": "top"
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "size": 18,
+                "color": {
+                  "fixed": "#f4eee2"
+                },
+                "text": {
+                  "mode": "field",
+                  "fixed": "",
+                  "field": "tradeoff"
+                }
+              }
+            },
+            {
+              "name": "freshness",
+              "type": "metric-value",
+              "placement": {
+                "left": 24,
+                "right": 24,
+                "top": 215,
+                "height": 60
+              },
+              "constraint": {
+                "horizontal": "leftright",
+                "vertical": "top"
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#f4eee2"
+                },
+                "text": {
+                  "mode": "field",
+                  "fixed": "",
+                  "field": "freshness"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#157354",
+                "value": null
+              },
+              {
+                "color": "#ffbf61",
+                "value": 1
+              },
+              {
+                "color": "#cf4b49",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "\nWITH s AS (SELECT * FROM sr_summary(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0))), values AS(\n SELECT max(sun_minutes) FILTER(WHERE variant='fastest')-\n        max(sun_minutes) FILTER(WHERE variant='shade') AS saving,\n        max(feels_like) AS feels,min(weather_updated) AS updated,\n        max(walking_minutes) FILTER(WHERE variant='shade')-\n        max(walking_minutes) FILTER(WHERE variant='fastest') AS extra FROM s),\n hours AS(\n SELECT h, p.sun_minutes FROM generate_series(8,17) h\n CROSS JOIN LATERAL sr_summary(${start:sqlstring},${end:sqlstring},\n  ((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date + h*interval '1 hour') AT TIME ZONE 'Asia/Kolkata') p\n WHERE p.variant='shade' AND h>=extract(hour FROM to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')),\n best AS(SELECT h FROM hours ORDER BY sun_minutes,h LIMIT 1)\nSELECT CASE WHEN updated IS NULL OR updated<now()-interval '2 hours' THEN 'Weather update delayed'\n WHEN feels IS NULL THEN 'Weather unavailable'\n WHEN feels>=40 AND saving>=2 THEN 'Take the coolest route'\n WHEN saving<1 OR feels<40 THEN 'Fastest route is fine'\n WHEN EXISTS(SELECT 1 FROM best) THEN 'Wait until '||(SELECT lpad(h::text,2,'0') FROM best)||':00'\n ELSE 'Daylight hours finished' END AS verdict,\n CASE WHEN updated IS NULL OR updated<now()-interval '2 hours' OR feels IS NULL THEN 2\n WHEN feels>=40 AND saving>=2 THEN 0 WHEN saving<1 OR feels<40 THEN 0 ELSE 1 END AS decision,\n round(saving::numeric,1)::text||' min less modelled sun · '||round(extra::numeric,1)::text||' min extra walking' AS tradeoff,\n 'Last updated '||coalesce(to_char(updated AT TIME ZONE 'Asia/Kolkata','DD Mon HH24:MI'),'unavailable')||\n ' IST · hour-specific geometry + hourly weather · not safety advice' AS freshness FROM values\n"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "volkovlabs-echarts-panel",
+      "title": "Both routes · pan and zoom",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 19
+      },
+      "options": {
+        "editorMode": "code",
+        "renderer": "canvas",
+        "map": "none",
+        "themeEditor": {
+          "name": "default",
+          "config": "{}"
+        },
+        "getOption": "const field = context.panel.data.series[0]?.fields.find(f => f.name === 'payload');\nif (!field || !field.values.length) throw new Error('Route payload unavailable');\nconst raw = field.values[0];\nconst d = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst exposedView = false;\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2';\nconst fastest = d.routes.find(r => r.variant === 'fastest').points;\nlet longest = { length: 0, start: 0, end: 0 }, runStart = 0;\nfastest.slice(0, -1).forEach((p, i) => {\n  if (fastest[i + 1][2] <= p[2]) return;\n  if (p[3]) runStart = i + 1;\n  else {\n    const length = fastest[i + 1][2] - fastest[runStart][2];\n    if (length > longest.length) longest = { length, start: runStart, end: i + 1 };\n  }\n});\nconst markerIndex = Math.floor((longest.start + longest.end) / 2);\nconst points = exposedView && longest.length > 0 ? fastest.slice(longest.start, longest.end + 1) : d.routes.flatMap(r => r.points);\nif (!points.length) throw new Error('No connected route samples');\nconst xs = points.map(p => p[0]), ys = points.map(p => p[1]);\nconst pad = Math.max(0.0012, (Math.max(...xs) - Math.min(...xs)) * 0.15);\ncontext.echarts.registerMap('shaderoute-coverage', {\n  type: 'FeatureCollection',\n  features: [{ type: 'Feature', properties: { name: 'Model coverage' }, geometry: d.coverage }, ...(d.buildings || [])]\n});\nconst lineData = r => r.points.slice(0, -1).map((p, i) => ({\n  coords: [p.slice(0, 2), r.points[i + 1].slice(0, 2)],\n  name: `${r.variant === 'shade' ? 'More shade' : 'Fastest'} · ${p[3] ? 'modelled shade' : 'direct sun'}`,\n  lineStyle: { color: p[3] ? cyan : amber }\n}));\nconst series = d.routes.flatMap(r => [\n  { type: 'lines', coordinateSystem: 'geo', geoIndex: 0, silent: true, z: 2,\n    data: lineData(r).map(({ coords }) => ({ coords })), lineStyle: { color: ivory, width: 10, opacity: 0.7 } },\n  { type: 'lines', coordinateSystem: 'geo', geoIndex: 0, z: 3, data: lineData(r),\n    lineStyle: { width: 6, opacity: 1, type: r.variant === 'shade' ? 'dashed' : 'solid' } }\n]);\nseries.unshift({\n  type: 'lines', coordinateSystem: 'geo', geoIndex: 0, polyline: true, silent: true, z: 1,\n  data: (d.network || []).map(coords => ({ coords })),\n  lineStyle: { color: ivory, width: 1, opacity: 0.2 }\n});\nseries.push({\n  type: 'scatter', coordinateSystem: 'geo', geoIndex: 0, symbolSize: 16, z: 5,\n  itemStyle: { color: ivory, borderColor: '#071525', borderWidth: 3 },\n  label: { show: true, position: 'top', color: ivory, fontSize: 12, width: 170,\n    overflow: 'truncate', formatter: p => p.name },\n  data: [{ name: d.start.name, value: d.start.coordinate },\n    { name: d.end.name, value: d.end.coordinate }]\n}, {\n  type: 'lines', coordinateSystem: 'geo', geoIndex: 1, polyline: true, silent: true,\n  data: [{ coords: d.coverage.coordinates[0] }],\n  lineStyle: { color: ivory, width: 2, type: 'dashed', opacity: 0.8 }\n}, {\n  type: 'lines', coordinateSystem: 'geo', geoIndex: 1,\n  data: d.routes.map(r => ({ coords: r.points.map(p => p.slice(0, 2)), polyline: true })),\n  polyline: true, lineStyle: { color: cyan, width: 2, opacity: 1 }\n});\nif (exposedView && longest.length > 0) series.push({\n  type: 'scatter', coordinateSystem: 'geo', symbol: 'pin', symbolSize: 40, z: 9,\n  itemStyle: { color: amber },\n  label: { show: true, position: 'top', color: ivory, fontSize: 13, formatter: '01 · Exposed stretch' },\n  data: [{ value: fastest[markerIndex].slice(0, 2) }]\n});\nconst width = context.panel.chart.getWidth();\nconst ribbon = [];\nif (exposedView) {\n  fastest.slice(0, -1).forEach((p, i) => {\n    const span = fastest[i + 1][2] - p[2];\n    if (span > 0) ribbon.push({ type: 'rect', left: 24 + p[2] / fastest.at(-1)[2] * (width - 48),\n      bottom: 68, shape: { width: Math.max(0.5, span / fastest.at(-1)[2] * (width - 48)), height: 13 },\n      style: { fill: p[3] ? cyan : amber } });\n  });\n  ribbon.push({ type: 'text', left: 24, bottom: 98,\n    style: { text: width < 600\n      ? `Shade ribbon · ${longest.length > 0 ? \"you're here ↓\" : 'no exposed stretch this hour'}`\n      : `Shade along the walk · ${longest.length > 0 ? \"You're here ↓ at the exposed stretch\" : 'No exposed stretch at this hour'}`, fill: ivory, font: '11px sans-serif' } });\n  if (longest.length > 0) ribbon.push({ type: 'line',\n    shape: { x1: 24 + fastest[markerIndex][2] / fastest.at(-1)[2] * (width - 48), y1: context.panel.chart.getHeight() - 88,\n      x2: 24 + fastest[markerIndex][2] / fastest.at(-1)[2] * (width - 48), y2: context.panel.chart.getHeight() - 62 },\n    style: { stroke: ivory, lineWidth: 3 } });\n}\nreturn {\n  backgroundColor: '#071525', animation: false,\n  aria: { enabled: true, label: { description: `Both walking routes: ${d.start.name} to ${d.end.name}. Cyan is geometric shade; amber is direct sun.` } },\n  tooltip: { trigger: 'item' },\n  geo: [{\n    map: 'shaderoute-coverage', roam: true, left: 18, right: 18, top: 75, bottom: exposedView ? 125 : 65,\n    boundingCoords: [[Math.min(...xs) - pad, Math.max(...ys) + pad],\n      [Math.max(...xs) + pad, Math.min(...ys) - pad]],\n    itemStyle: { areaColor: '#0c2136', borderColor: ivory, borderType: 'dashed' },\n    emphasis: { disabled: true }\n  }, {\n    map: 'shaderoute-coverage', roam: false, right: 18, top: 72,\n    width: width < 600 ? 85 : 130, height: width < 600 ? 100 : 155,\n    itemStyle: { areaColor: '#071525', borderColor: ivory, borderType: 'dashed' },\n    emphasis: { disabled: true }, silent: true\n  }],\n  graphic: [\n    { type: 'text', left: 24, top: 20, style: { text: exposedView ? '04 / THE STREET' : '01 / THE CHOICE', fill: cyan, font: '600 13px sans-serif' } },\n    { type: 'text', left: 24, top: 43, style: { text: exposedView ? `${(longest.length / 80).toFixed(1)} min · longest exposed stretch` : `Both routes · ${d.departure} IST`, fill: ivory, font: `${width < 600 ? 14 : 18}px sans-serif` } },\n    { type: 'text', left: 24, bottom: 36, style: { text: 'CYAN · SHADE     AMBER · SUN', fill: ivory, font: '12px sans-serif' } },\n    { type: 'text', left: 24, bottom: 15, style: { text: width < 600 ? 'Pan / zoom · network estimates · inset = coverage' : 'Solid fastest · dashed more shade · inset = coverage · pan / zoom · network estimates', fill: ivory, font: '11px sans-serif' } },\n    ...ribbon\n  ].map(element => ({ ...element, z: 100 })), series\n};\n"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sr_map_payload(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0)) AS payload"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Fastest · network estimates",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 12,
+        "h": 5
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffbf61"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(walking_minutes::numeric,1) AS \"Walking min\",\n round(sun_minutes::numeric,1) AS \"Sun min\"\n FROM sr_summary(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0)) WHERE variant='fastest'"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "More shade · network estimates",
+      "transparent": true,
+      "gridPos": {
+        "x": 12,
+        "y": 29,
+        "w": 12,
+        "h": 5
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#49d9df"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(walking_minutes::numeric,1) AS \"Walking min\",\n round(sun_minutes::numeric,1) AS \"Sun min\"\n FROM sr_summary(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0)) WHERE variant='shade'"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "text",
+      "title": "Walk Replay",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 8
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"background:#071525;color:#f4eee2;padding:18px 24px;font-family:Arial,sans-serif\">\n<div style=\"color:#49d9df;font-size:13px;letter-spacing:2px\">02 / WALK REPLAY</div>\n<h1 style=\"font-size:clamp(25px,3vw,42px);line-height:1.1;margin:10px 0\">Replay the walk.</h1>\n<p style=\"font-size:14px;line-height:1.5;margin:0\">Press play or scrub along either route. The walker and cumulative sun counter use weighted 5 m samples, not a simulated sensor feed.</p></div>"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "volkovlabs-echarts-panel",
+      "title": "Fastest · animated walk",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 12,
+        "h": 14
+      },
+      "options": {
+        "editorMode": "code",
+        "renderer": "canvas",
+        "map": "none",
+        "themeEditor": {
+          "name": "default",
+          "config": "{}"
+        },
+        "getOption": "const field = context.panel.data.series[0]?.fields.find(f => f.name === 'payload');\nif (!field || !field.values.length) throw new Error('Replay data unavailable');\nconst raw = field.values[0];\nconst d = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst variant = 'fastest';\nconst route = d.routes.find(r => r.variant === variant);\nconst summary = d.summary.find(s => s.variant === variant);\nif (!route?.points.length || !summary) throw new Error('Route samples unavailable');\nconst pts = route.points, total = pts.at(-1)[2];\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2';\nconst width = context.panel.chart.getWidth();\nconst height = context.panel.chart.getHeight();\nconst minLon = Math.min(...pts.map(p => p[0])), minLat = Math.min(...pts.map(p => p[1]));\nconst coords = pts.map(p => [(p[0] - minLon) * Math.cos(minLat * Math.PI / 180) * 111320,\n  (p[1] - minLat) * 111320]);\nconst maxX = Math.max(30, ...coords.map(p => p[0])), maxY = Math.max(30, ...coords.map(p => p[1]));\nconst scale = Math.min((width - 60) / maxX, (height - 220) / maxY);\nconst graphics = [\n  { type: 'text', left: 24, top: 14, style: { text: variant === 'shade' ? 'MORE SHADE' : 'FASTEST', fill: variant === 'shade' ? cyan : amber, font: '600 15px sans-serif' } },\n  { type: 'text', right: 24, top: 15, style: { text: `${summary.shade_pct.toFixed(1)}% shade`, fill: cyan, font: '14px sans-serif' } },\n  { type: 'text', left: 24, top: 41, style: { text: `${summary.sun_minutes.toFixed(1)} min sun · network walk`, fill: ivory, font: `${width < 500 ? 21 : 27}px sans-serif` } },\n  { id: 'counter', type: 'text', left: 24, top: 78, style: { text: '0.0 min sun so far', fill: ivory, font: '17px sans-serif' } },\n  { type: 'text', left: 24, bottom: 75, style: { text: 'Shade ribbon · 5 m samples', fill: ivory, font: '12px sans-serif' } }\n];\npts.slice(0, -1).forEach((p, i) => {\n  const span = pts[i + 1][2] - p[2];\n  if (span > 0) graphics.push({ type: 'rect', left: 24 + p[2] / total * (width - 48),\n    bottom: 56, shape: { width: Math.max(0.5, span / total * (width - 48)), height: 13 },\n    style: { fill: p[3] ? cyan : amber }, silent: true });\n});\nconst segments = pts.slice(0, -1).map((p, i) => [coords[i][0], coords[i][1],\n  coords[i + 1][0], coords[i + 1][1], p[3]]);\nconst segmentSeries = {\n  type: 'custom', silent: true, data: segments,\n  renderItem: (params, api) => {\n    const a = api.coord([api.value(0), api.value(1)]), b = api.coord([api.value(2), api.value(3)]);\n    return { type: 'group', children: [\n      { type: 'line', shape: { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, style: { stroke: ivory, lineWidth: 8 } },\n      { type: 'line', shape: { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, style: { stroke: api.value(4) ? cyan : amber, lineWidth: 5 } }\n    ] };\n  }\n};\nfunction progressAt(distance) {\n  let sun = 0, index = 0;\n  for (let i = 0; i < pts.length - 1; i++) {\n    const span = Math.max(0, Math.min(distance, pts[i + 1][2]) - pts[i][2]);\n    if (!pts[i][3]) sun += span / 80;\n    if (pts[i][2] <= distance) index = i;\n  }\n  const end = pts[index + 1], start = pts[index];\n  const fraction = end[2] > start[2] ? Math.max(0, Math.min(1, (distance - start[2]) / (end[2] - start[2]))) : 0;\n  return { sun, coordinate: coords[index].map((v, axis) => v + (coords[index + 1][axis] - v) * fraction),\n    color: start[3] ? cyan : amber };\n}\nconst frames = Array.from({ length: 101 }, (_, index) => {\n  const state = progressAt(total * index / 100);\n  return {\n    aria: { enabled: true, label: { description: `${variant} replay, ${index}% of walk, ${state.sun.toFixed(1)} minutes of modelled sun so far.` } },\n    graphic: graphics.map(g => g.id === 'counter' ? { ...g,\n      style: { ...g.style, text: `${state.sun.toFixed(1)} min sun so far · ${index}%` } } : g),\n    series: [{}, { data: [{ value: state.coordinate, itemStyle: { color: state.color } }] }]\n  };\n});\nif (Math.abs(progressAt(total).sun - summary.sun_minutes) > 0.0001) throw new Error('Replay sun counter does not match weighted route total');\nreturn {\n  baseOption: {\n    backgroundColor: '#071525', animationDurationUpdate: 190,\n    aria: { enabled: true },\n    timeline: { axisType: 'category', autoPlay: false, playInterval: 200, loop: false,\n      bottom: 3, left: 24, right: 24, data: Array.from({ length: 101 }, (_, i) => i),\n      label: { show: false }, symbol: 'none', lineStyle: { color: ivory }, itemStyle: { color: cyan },\n      checkpointStyle: { color: cyan }, controlStyle: { color: ivory, borderColor: ivory },\n      progress: { lineStyle: { color: cyan }, itemStyle: { color: cyan } },\n      tooltip: { formatter: p => `${p.name}% of the walk` } },\n    grid: { left: (width - maxX * scale) / 2, top: 120, width: maxX * scale, height: maxY * scale },\n    xAxis: { show: false, min: 0, max: maxX }, yAxis: { show: false, min: 0, max: maxY },\n    graphic: graphics,\n    series: [segmentSeries, { type: 'scatter', symbol: 'path://M0,-12a4,4,0,1,1,0,8a4,4,0,1,1,0,-8M-6,0L0,-3L6,0L2,5L6,12L1,12L-1,7L-4,12L-8,12L-3,3Z',\n      symbolSize: 26, z: 10, itemStyle: { color: cyan, borderColor: ivory, borderWidth: 2 },\n      data: [coords[0]] }]\n  }, options: frames\n};\n"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sr_payload(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0)) AS payload"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "volkovlabs-echarts-panel",
+      "title": "More shade · animated walk",
+      "transparent": true,
+      "gridPos": {
+        "x": 12,
+        "y": 42,
+        "w": 12,
+        "h": 14
+      },
+      "options": {
+        "editorMode": "code",
+        "renderer": "canvas",
+        "map": "none",
+        "themeEditor": {
+          "name": "default",
+          "config": "{}"
+        },
+        "getOption": "const field = context.panel.data.series[0]?.fields.find(f => f.name === 'payload');\nif (!field || !field.values.length) throw new Error('Replay data unavailable');\nconst raw = field.values[0];\nconst d = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst variant = 'shade';\nconst route = d.routes.find(r => r.variant === variant);\nconst summary = d.summary.find(s => s.variant === variant);\nif (!route?.points.length || !summary) throw new Error('Route samples unavailable');\nconst pts = route.points, total = pts.at(-1)[2];\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2';\nconst width = context.panel.chart.getWidth();\nconst height = context.panel.chart.getHeight();\nconst minLon = Math.min(...pts.map(p => p[0])), minLat = Math.min(...pts.map(p => p[1]));\nconst coords = pts.map(p => [(p[0] - minLon) * Math.cos(minLat * Math.PI / 180) * 111320,\n  (p[1] - minLat) * 111320]);\nconst maxX = Math.max(30, ...coords.map(p => p[0])), maxY = Math.max(30, ...coords.map(p => p[1]));\nconst scale = Math.min((width - 60) / maxX, (height - 220) / maxY);\nconst graphics = [\n  { type: 'text', left: 24, top: 14, style: { text: variant === 'shade' ? 'MORE SHADE' : 'FASTEST', fill: variant === 'shade' ? cyan : amber, font: '600 15px sans-serif' } },\n  { type: 'text', right: 24, top: 15, style: { text: `${summary.shade_pct.toFixed(1)}% shade`, fill: cyan, font: '14px sans-serif' } },\n  { type: 'text', left: 24, top: 41, style: { text: `${summary.sun_minutes.toFixed(1)} min sun · network walk`, fill: ivory, font: `${width < 500 ? 21 : 27}px sans-serif` } },\n  { id: 'counter', type: 'text', left: 24, top: 78, style: { text: '0.0 min sun so far', fill: ivory, font: '17px sans-serif' } },\n  { type: 'text', left: 24, bottom: 75, style: { text: 'Shade ribbon · 5 m samples', fill: ivory, font: '12px sans-serif' } }\n];\npts.slice(0, -1).forEach((p, i) => {\n  const span = pts[i + 1][2] - p[2];\n  if (span > 0) graphics.push({ type: 'rect', left: 24 + p[2] / total * (width - 48),\n    bottom: 56, shape: { width: Math.max(0.5, span / total * (width - 48)), height: 13 },\n    style: { fill: p[3] ? cyan : amber }, silent: true });\n});\nconst segments = pts.slice(0, -1).map((p, i) => [coords[i][0], coords[i][1],\n  coords[i + 1][0], coords[i + 1][1], p[3]]);\nconst segmentSeries = {\n  type: 'custom', silent: true, data: segments,\n  renderItem: (params, api) => {\n    const a = api.coord([api.value(0), api.value(1)]), b = api.coord([api.value(2), api.value(3)]);\n    return { type: 'group', children: [\n      { type: 'line', shape: { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, style: { stroke: ivory, lineWidth: 8 } },\n      { type: 'line', shape: { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, style: { stroke: api.value(4) ? cyan : amber, lineWidth: 5 } }\n    ] };\n  }\n};\nfunction progressAt(distance) {\n  let sun = 0, index = 0;\n  for (let i = 0; i < pts.length - 1; i++) {\n    const span = Math.max(0, Math.min(distance, pts[i + 1][2]) - pts[i][2]);\n    if (!pts[i][3]) sun += span / 80;\n    if (pts[i][2] <= distance) index = i;\n  }\n  const end = pts[index + 1], start = pts[index];\n  const fraction = end[2] > start[2] ? Math.max(0, Math.min(1, (distance - start[2]) / (end[2] - start[2]))) : 0;\n  return { sun, coordinate: coords[index].map((v, axis) => v + (coords[index + 1][axis] - v) * fraction),\n    color: start[3] ? cyan : amber };\n}\nconst frames = Array.from({ length: 101 }, (_, index) => {\n  const state = progressAt(total * index / 100);\n  return {\n    aria: { enabled: true, label: { description: `${variant} replay, ${index}% of walk, ${state.sun.toFixed(1)} minutes of modelled sun so far.` } },\n    graphic: graphics.map(g => g.id === 'counter' ? { ...g,\n      style: { ...g.style, text: `${state.sun.toFixed(1)} min sun so far · ${index}%` } } : g),\n    series: [{}, { data: [{ value: state.coordinate, itemStyle: { color: state.color } }] }]\n  };\n});\nif (Math.abs(progressAt(total).sun - summary.sun_minutes) > 0.0001) throw new Error('Replay sun counter does not match weighted route total');\nreturn {\n  baseOption: {\n    backgroundColor: '#071525', animationDurationUpdate: 190,\n    aria: { enabled: true },\n    timeline: { axisType: 'category', autoPlay: false, playInterval: 200, loop: false,\n      bottom: 3, left: 24, right: 24, data: Array.from({ length: 101 }, (_, i) => i),\n      label: { show: false }, symbol: 'none', lineStyle: { color: ivory }, itemStyle: { color: cyan },\n      checkpointStyle: { color: cyan }, controlStyle: { color: ivory, borderColor: ivory },\n      progress: { lineStyle: { color: cyan }, itemStyle: { color: cyan } },\n      tooltip: { formatter: p => `${p.name}% of the walk` } },\n    grid: { left: (width - maxX * scale) / 2, top: 120, width: maxX * scale, height: maxY * scale },\n    xAxis: { show: false, min: 0, max: maxX }, yAxis: { show: false, min: 0, max: maxY },\n    graphic: graphics,\n    series: [segmentSeries, { type: 'scatter', symbol: 'path://M0,-12a4,4,0,1,1,0,8a4,4,0,1,1,0,-8M-6,0L0,-3L6,0L2,5L6,12L1,12L-1,7L-4,12L-8,12L-3,3Z',\n      symbolSize: 26, z: 10, itemStyle: { color: cyan, borderColor: ivory, borderWidth: 2 },\n      data: [coords[0]] }]\n  }, options: frames\n};\n"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sr_payload(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0)) AS payload"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "text",
+      "title": "Shadow clock",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 24,
+        "h": 8
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"background:#071525;color:#f4eee2;padding:18px 24px;font-family:Arial,sans-serif\">\n<div style=\"color:#49d9df;font-size:13px;letter-spacing:2px\">03 / SHADOW CLOCK</div>\n<h1 style=\"font-size:clamp(25px,3vw,42px);line-height:1.1;margin:10px 0\">A street's shadow clock.</h1>\n<p style=\"font-size:14px;line-height:1.5;margin:0\">One actual edge on your fastest route, selected by exposed length. Same tile and scale at all three hours; white line is the street.</p></div>"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "type": "volkovlabs-echarts-panel",
+      "title": "08:00 · true shadow mask",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 64,
+        "w": 8,
+        "h": 12
+      },
+      "options": {
+        "editorMode": "code",
+        "renderer": "canvas",
+        "map": "none",
+        "themeEditor": {
+          "name": "default",
+          "config": "{}"
+        },
+        "getOption": "const field = context.panel.data.series[0]?.fields.find(f => f.name === 'payload');\nif (!field || !field.values.length) throw new Error('Shadow grid unavailable');\nconst raw = field.values[0];\nconst d = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst frame = d.frames?.find(f => f.hour === 8);\nif (!frame || frame.bits.length !== frame.width * frame.height) throw new Error('Incomplete true 2 m shadow tile');\nconst image = document.createElement('canvas');\nimage.width = frame.width; image.height = frame.height;\nconst brush = image.getContext('2d');\nif (!brush) throw new Error('Browser cannot render the shadow grid');\nconst pixels = brush.createImageData(frame.width, frame.height);\nfor (let i = 0; i < frame.bits.length; i++) {\n  const c = frame.bits[i] === '1' ? [73, 217, 223] : [255, 191, 97];\n  pixels.data.set([...c, 255], i * 4);\n}\nbrush.putImageData(pixels, 0, 0);\nconst w = context.panel.chart.getWidth(), h = context.panel.chart.getHeight();\nconst size = Math.min(w - 48, h - 105);\nconst lonToX = lon => (lon - d.bounds[0]) / (d.bounds[2] - d.bounds[0]) * size;\nconst latToY = lat => (d.bounds[3] - lat) / (d.bounds[3] - d.bounds[1]) * size;\nconst line = d.street.coordinates.map(p => [lonToX(p[0]), latToY(p[1])]);\nconst sunAngle = frame.elevation * Math.PI / 180, arcX = w - 74, arcY = 51;\nreturn {\n  backgroundColor: '#071525', animation: false,\n  aria: { enabled: true, description: `Street ${d.edge_id}, ${frame.hour}:00 IST, actual ShadeRoute geometric shadow mask, ${frame.elevation.toFixed(1)} degrees sun elevation.` },\n  graphic: [\n    { type: 'arc', shape: { cx: arcX, cy: arcY, r: 29, startAngle: Math.PI, endAngle: Math.PI * 2 },\n      style: { stroke: '#f4eee2', lineWidth: 1, fill: 'transparent' } },\n    { type: 'circle', shape: { cx: arcX + (frame.azimuth >= 180 ? 1 : -1) * 29 * Math.cos(sunAngle),\n      cy: arcY - 29 * Math.sin(sunAngle), r: 4 }, style: { fill: '#ffbf61' } },\n    { type: 'text', left: 24, top: 15, style: { text: `${String(frame.hour).padStart(2, '0')}:00 IST`, fill: '#f4eee2', font: '600 24px sans-serif' } },\n    { type: 'text', left: 24, top: 49, style: { text: `Sun az ${frame.azimuth.toFixed(0)}° · elev ${frame.elevation.toFixed(1)}°`, fill: '#ffbf61', font: '12px sans-serif' } },\n    { type: 'group', left: (w - size) / 2, top: 75, children: [\n      { type: 'image', style: { image, width: size, height: size } },\n      { type: 'polyline', shape: { points: line }, style: { stroke: '#071525', lineWidth: 5 }, clipPath: { type: 'rect', shape: { x: 0, y: 0, width: size, height: size } } },\n      { type: 'polyline', shape: { points: line }, style: { stroke: '#f4eee2', lineWidth: 2 }, clipPath: { type: 'rect', shape: { x: 0, y: 0, width: size, height: size } } }\n    ] },\n    { type: 'text', left: 24, bottom: 7, style: { text: `Street ${d.edge_id} · same tile · true 2 m mask`, fill: '#f4eee2', font: '11px sans-serif' } }\n  ]\n};\n"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH p AS(SELECT sr_shadow_payload(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0)) AS payload)\n SELECT jsonb_set(payload,'{frames}',\n   (SELECT jsonb_agg(f) FROM jsonb_array_elements(payload->'frames') f WHERE (f->>'hour')::int=8)) AS payload FROM p"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "volkovlabs-echarts-panel",
+      "title": "12:00 · true shadow mask",
+      "transparent": true,
+      "gridPos": {
+        "x": 8,
+        "y": 64,
+        "w": 8,
+        "h": 12
+      },
+      "options": {
+        "editorMode": "code",
+        "renderer": "canvas",
+        "map": "none",
+        "themeEditor": {
+          "name": "default",
+          "config": "{}"
+        },
+        "getOption": "const field = context.panel.data.series[0]?.fields.find(f => f.name === 'payload');\nif (!field || !field.values.length) throw new Error('Shadow grid unavailable');\nconst raw = field.values[0];\nconst d = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst frame = d.frames?.find(f => f.hour === 12);\nif (!frame || frame.bits.length !== frame.width * frame.height) throw new Error('Incomplete true 2 m shadow tile');\nconst image = document.createElement('canvas');\nimage.width = frame.width; image.height = frame.height;\nconst brush = image.getContext('2d');\nif (!brush) throw new Error('Browser cannot render the shadow grid');\nconst pixels = brush.createImageData(frame.width, frame.height);\nfor (let i = 0; i < frame.bits.length; i++) {\n  const c = frame.bits[i] === '1' ? [73, 217, 223] : [255, 191, 97];\n  pixels.data.set([...c, 255], i * 4);\n}\nbrush.putImageData(pixels, 0, 0);\nconst w = context.panel.chart.getWidth(), h = context.panel.chart.getHeight();\nconst size = Math.min(w - 48, h - 105);\nconst lonToX = lon => (lon - d.bounds[0]) / (d.bounds[2] - d.bounds[0]) * size;\nconst latToY = lat => (d.bounds[3] - lat) / (d.bounds[3] - d.bounds[1]) * size;\nconst line = d.street.coordinates.map(p => [lonToX(p[0]), latToY(p[1])]);\nconst sunAngle = frame.elevation * Math.PI / 180, arcX = w - 74, arcY = 51;\nreturn {\n  backgroundColor: '#071525', animation: false,\n  aria: { enabled: true, description: `Street ${d.edge_id}, ${frame.hour}:00 IST, actual ShadeRoute geometric shadow mask, ${frame.elevation.toFixed(1)} degrees sun elevation.` },\n  graphic: [\n    { type: 'arc', shape: { cx: arcX, cy: arcY, r: 29, startAngle: Math.PI, endAngle: Math.PI * 2 },\n      style: { stroke: '#f4eee2', lineWidth: 1, fill: 'transparent' } },\n    { type: 'circle', shape: { cx: arcX + (frame.azimuth >= 180 ? 1 : -1) * 29 * Math.cos(sunAngle),\n      cy: arcY - 29 * Math.sin(sunAngle), r: 4 }, style: { fill: '#ffbf61' } },\n    { type: 'text', left: 24, top: 15, style: { text: `${String(frame.hour).padStart(2, '0')}:00 IST`, fill: '#f4eee2', font: '600 24px sans-serif' } },\n    { type: 'text', left: 24, top: 49, style: { text: `Sun az ${frame.azimuth.toFixed(0)}° · elev ${frame.elevation.toFixed(1)}°`, fill: '#ffbf61', font: '12px sans-serif' } },\n    { type: 'group', left: (w - size) / 2, top: 75, children: [\n      { type: 'image', style: { image, width: size, height: size } },\n      { type: 'polyline', shape: { points: line }, style: { stroke: '#071525', lineWidth: 5 }, clipPath: { type: 'rect', shape: { x: 0, y: 0, width: size, height: size } } },\n      { type: 'polyline', shape: { points: line }, style: { stroke: '#f4eee2', lineWidth: 2 }, clipPath: { type: 'rect', shape: { x: 0, y: 0, width: size, height: size } } }\n    ] },\n    { type: 'text', left: 24, bottom: 7, style: { text: `Street ${d.edge_id} · same tile · true 2 m mask`, fill: '#f4eee2', font: '11px sans-serif' } }\n  ]\n};\n"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH p AS(SELECT sr_shadow_payload(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0)) AS payload)\n SELECT jsonb_set(payload,'{frames}',\n   (SELECT jsonb_agg(f) FROM jsonb_array_elements(payload->'frames') f WHERE (f->>'hour')::int=12)) AS payload FROM p"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "volkovlabs-echarts-panel",
+      "title": "16:00 · true shadow mask",
+      "transparent": true,
+      "gridPos": {
+        "x": 16,
+        "y": 64,
+        "w": 8,
+        "h": 12
+      },
+      "options": {
+        "editorMode": "code",
+        "renderer": "canvas",
+        "map": "none",
+        "themeEditor": {
+          "name": "default",
+          "config": "{}"
+        },
+        "getOption": "const field = context.panel.data.series[0]?.fields.find(f => f.name === 'payload');\nif (!field || !field.values.length) throw new Error('Shadow grid unavailable');\nconst raw = field.values[0];\nconst d = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst frame = d.frames?.find(f => f.hour === 16);\nif (!frame || frame.bits.length !== frame.width * frame.height) throw new Error('Incomplete true 2 m shadow tile');\nconst image = document.createElement('canvas');\nimage.width = frame.width; image.height = frame.height;\nconst brush = image.getContext('2d');\nif (!brush) throw new Error('Browser cannot render the shadow grid');\nconst pixels = brush.createImageData(frame.width, frame.height);\nfor (let i = 0; i < frame.bits.length; i++) {\n  const c = frame.bits[i] === '1' ? [73, 217, 223] : [255, 191, 97];\n  pixels.data.set([...c, 255], i * 4);\n}\nbrush.putImageData(pixels, 0, 0);\nconst w = context.panel.chart.getWidth(), h = context.panel.chart.getHeight();\nconst size = Math.min(w - 48, h - 105);\nconst lonToX = lon => (lon - d.bounds[0]) / (d.bounds[2] - d.bounds[0]) * size;\nconst latToY = lat => (d.bounds[3] - lat) / (d.bounds[3] - d.bounds[1]) * size;\nconst line = d.street.coordinates.map(p => [lonToX(p[0]), latToY(p[1])]);\nconst sunAngle = frame.elevation * Math.PI / 180, arcX = w - 74, arcY = 51;\nreturn {\n  backgroundColor: '#071525', animation: false,\n  aria: { enabled: true, description: `Street ${d.edge_id}, ${frame.hour}:00 IST, actual ShadeRoute geometric shadow mask, ${frame.elevation.toFixed(1)} degrees sun elevation.` },\n  graphic: [\n    { type: 'arc', shape: { cx: arcX, cy: arcY, r: 29, startAngle: Math.PI, endAngle: Math.PI * 2 },\n      style: { stroke: '#f4eee2', lineWidth: 1, fill: 'transparent' } },\n    { type: 'circle', shape: { cx: arcX + (frame.azimuth >= 180 ? 1 : -1) * 29 * Math.cos(sunAngle),\n      cy: arcY - 29 * Math.sin(sunAngle), r: 4 }, style: { fill: '#ffbf61' } },\n    { type: 'text', left: 24, top: 15, style: { text: `${String(frame.hour).padStart(2, '0')}:00 IST`, fill: '#f4eee2', font: '600 24px sans-serif' } },\n    { type: 'text', left: 24, top: 49, style: { text: `Sun az ${frame.azimuth.toFixed(0)}° · elev ${frame.elevation.toFixed(1)}°`, fill: '#ffbf61', font: '12px sans-serif' } },\n    { type: 'group', left: (w - size) / 2, top: 75, children: [\n      { type: 'image', style: { image, width: size, height: size } },\n      { type: 'polyline', shape: { points: line }, style: { stroke: '#071525', lineWidth: 5 }, clipPath: { type: 'rect', shape: { x: 0, y: 0, width: size, height: size } } },\n      { type: 'polyline', shape: { points: line }, style: { stroke: '#f4eee2', lineWidth: 2 }, clipPath: { type: 'rect', shape: { x: 0, y: 0, width: size, height: size } } }\n    ] },\n    { type: 'text', left: 24, bottom: 7, style: { text: `Street ${d.edge_id} · same tile · true 2 m mask`, fill: '#f4eee2', font: '11px sans-serif' } }\n  ]\n};\n"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH p AS(SELECT sr_shadow_payload(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0)) AS payload)\n SELECT jsonb_set(payload,'{frames}',\n   (SELECT jsonb_agg(f) FROM jsonb_array_elements(payload->'frames') f WHERE (f->>'hour')::int=16)) AS payload FROM p"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "volkovlabs-echarts-panel",
+      "title": "Estimated sun by departure · selected day",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 76,
+        "w": 24,
+        "h": 10
+      },
+      "options": {
+        "editorMode": "code",
+        "renderer": "canvas",
+        "map": "none",
+        "themeEditor": {
+          "name": "default",
+          "config": "{}"
+        },
+        "getOption": "const frames = context.panel.data.series;\nif (!frames.length) throw new Error('Departure-hour model unavailable');\nconst frame = frames[0];\nconst read = name => {\n  const f = frame.fields.find(f => f.name === name);\n  if (!f) throw new Error(`Missing departure field: ${name}`);\n  return f.values;\n};\nconst hours = read('hour'), variants = read('variant'), sun = read('sun_minutes');\nconst series = ['fastest', 'shade'].map(variant => ({\n  name: variant === 'shade' ? 'More shade' : 'Fastest', type: 'line',\n  data: Array.from(hours, (h, i) => variants[i] === variant ? [h, sun[i]] : null).filter(Boolean),\n  lineStyle: { color: variant === 'shade' ? '#49d9df' : '#ffbf61', width: 3 },\n  itemStyle: { color: variant === 'shade' ? '#49d9df' : '#ffbf61' }, symbolSize: 7,\n  markLine: variant === 'shade' ? { symbol: 'none', lineStyle: { color: '#f4eee2', type: 'dashed' },\n    data: [{ xAxis: 12, label: { formatter: 'Noon', color: '#f4eee2' } }] } : undefined\n}));\nif (series.some(s => s.data.length !== 13)) throw new Error('Departure chart needs all 06:00–18:00 hours');\nreturn {\n  backgroundColor: '#071525', aria: { enabled: true, description: 'Two modelled direct-sun series, fastest and more shade, from 06:00 through 18:00. Noon is marked.' },\n  legend: { bottom: 8, textStyle: { color: '#f4eee2' } },\n  tooltip: { trigger: 'axis' }, grid: { left: 55, right: 28, top: 35, bottom: 65 },\n  xAxis: { type: 'value', min: 6, max: 18, interval: 2,\n    axisLabel: { color: '#f4eee2', formatter: h => `${String(h).padStart(2, '0')}:00` },\n    splitLine: { show: false } },\n  yAxis: { type: 'value', name: 'Sun min', nameTextStyle: { color: '#f4eee2' },\n    axisLabel: { color: '#f4eee2' }, splitLine: { lineStyle: { color: '#19334c' } } }, series\n};\n"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT h AS hour,variant,sun_minutes\n FROM generate_series(6,18) h CROSS JOIN LATERAL sr_summary(${start:sqlstring},${end:sqlstring},\n ((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date+h*interval '1 hour') AT TIME ZONE 'Asia/Kolkata') p\n ORDER BY h,variant"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "volkovlabs-echarts-panel",
+      "title": "Best / worst · more shade",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 86,
+        "w": 24,
+        "h": 7
+      },
+      "options": {
+        "editorMode": "code",
+        "renderer": "canvas",
+        "map": "none",
+        "themeEditor": {
+          "name": "default",
+          "config": "{}"
+        },
+        "getOption": "const fields = context.panel.data.series[0]?.fields;\nif (!fields?.length) throw new Error('Departure comparisons unavailable');\nconst width = context.panel.chart.getWidth();\nconst mobile = width < 650;\nconst names = ['Best remaining departure', 'Best departure · 08–17', 'Worst departure · 08–17'];\nconst values = names.map(name => {\n  const field = fields.find(field => field.name === name);\n  if (!field?.values.length) throw new Error(`Missing departure: ${name}`);\n  return String(field.values[0]);\n});\nreturn {\n  backgroundColor: '#071525',\n  animation: false,\n  aria: { enabled: true, label: { description: names.map((name, i) => `${name}: ${values[i]}`).join('. ') } },\n  graphic: names.flatMap((name, i) => [\n    { type: 'text', left: mobile ? 24 : 24 + i * width / 3, top: mobile ? 14 + i * 64 : 38,\n      style: { text: name, fill: '#f4eee2', font: '14px sans-serif' } },\n    { type: 'text', left: mobile ? 24 : 24 + i * width / 3, top: mobile ? 36 + i * 64 : 72,\n      style: { text: values[i], fill: '#49d9df', font: `${mobile ? 18 : 26}px sans-serif` } }\n  ])\n};\n"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH hours AS(\n SELECT h,p.sun_minutes FROM generate_series(8,17) h\n CROSS JOIN LATERAL sr_summary(${start:sqlstring},${end:sqlstring},\n ((to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date+h*interval '1 hour') AT TIME ZONE 'Asia/Kolkata') p\n WHERE p.variant='shade')\n SELECT coalesce((SELECT lpad(h::text,2,'0')||':00 IST · '||round(sun_minutes::numeric,1)||' min sun'\n FROM hours WHERE h>=extract(hour FROM to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')\n ORDER BY sun_minutes,h LIMIT 1),'Daylight hours finished') AS \"Best remaining departure\",\n (SELECT lpad(h::text,2,'0')||':00 IST · '||round(sun_minutes::numeric,1)||' min sun'\n FROM hours ORDER BY sun_minutes,h LIMIT 1) AS \"Best departure · 08–17\",\n (SELECT lpad(h::text,2,'0')||':00 IST · '||round(sun_minutes::numeric,1)||' min sun'\n FROM hours ORDER BY sun_minutes DESC,h LIMIT 1) AS \"Worst departure · 08–17\"\n"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "text",
+      "title": "Street view",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 93,
+        "w": 24,
+        "h": 8
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"background:#071525;color:#f4eee2;padding:18px 24px;font-family:Arial,sans-serif\">\n<div style=\"color:#49d9df;font-size:13px;letter-spacing:2px\">04 / THE STREET</div>\n<h1 style=\"font-size:clamp(25px,3vw,42px);line-height:1.1;margin:10px 0\">Where the shade runs out.</h1>\n<p style=\"font-size:14px;line-height:1.5;margin:0\">Orbit the buildings from our own model. Cyan/amber ground samples are calculated shadows, not street photographs or a satellite temperature measurement.</p></div>"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 15,
+      "type": "volkovlabs-echarts-panel",
+      "title": "3D · real OSM footprints / model heights",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 101,
+        "w": 24,
+        "h": 17
+      },
+      "options": {
+        "editorMode": "code",
+        "renderer": "canvas",
+        "map": "none",
+        "themeEditor": {
+          "name": "default",
+          "config": "{}"
+        },
+        "getOption": "const field = context.panel.data.series[0]?.fields.find(f => f.name === 'payload');\nif (!field || !field.values.length) throw new Error('3D model data unavailable');\nconst raw = field.values[0];\nconst d = typeof raw === 'string' ? JSON.parse(raw) : raw;\nif (d.frames?.length !== 3 || !d.buildings.length) throw new Error('3D view needs three real shadow grids and nearby OSM buildings');\nconst mapName = `shaderoute-buildings-${d.edge_id}`;\nconst reference = d.frames[0];\nconst features = d.buildings.map(b => ({\n  type: 'Feature', properties: { name: String(b.id) }, geometry: b.geometry\n}));\nconst cells = [];\nfor (let row = 0; row < reference.height; row += 4) for (let col = 0; col < reference.width; col += 4) {\n  const left = d.bounds[0] + col / reference.width * (d.bounds[2] - d.bounds[0]);\n  const right = d.bounds[0] + Math.min(col + 4, reference.width) / reference.width * (d.bounds[2] - d.bounds[0]);\n  const top = d.bounds[3] - row / reference.height * (d.bounds[3] - d.bounds[1]);\n  const bottom = d.bounds[3] - Math.min(row + 4, reference.height) / reference.height * (d.bounds[3] - d.bounds[1]);\n  const name = `ground-${row}-${col}`;\n  features.push({ type: 'Feature', properties: { name }, geometry: {\n    type: 'Polygon', coordinates: [[[left, bottom], [right, bottom], [right, top], [left, top], [left, bottom]]]\n  } });\n  cells.push({ name, index: row * reference.width + col });\n}\ncontext.echarts.registerMap(mapName, { type: 'FeatureCollection', features });\nconst coordinates = [];\nconst collect = c => {\n  if (typeof c[0] === 'number') coordinates.push(c);\n  else c.forEach(collect);\n};\nfeatures.forEach(f => collect(f.geometry.coordinates));\nconst xs = coordinates.map(p => p[0]), ys = coordinates.map(p => p[1]);\nconst boxWidth = reference.width * 2 * (Math.max(...xs) - Math.min(...xs)) / (d.bounds[2] - d.bounds[0]);\nconst boxDepth = reference.height * 2 * (Math.max(...ys) - Math.min(...ys)) / (d.bounds[3] - d.bounds[1]);\nconst frames = d.frames.map(f => ({\n  title: { text: `Rendered from ShadeRoute model\\n${String(f.hour).padStart(2, '0')}:00 IST` },\n  series: [{ data: d.buildings.map(b => ({\n    name: String(b.id), height: b.height, value: b.height,\n    itemStyle: { color: '#d9e6ee', borderColor: '#071525', borderWidth: 0.5 }\n  })).concat(cells.map(c => ({\n    name: c.name, height: 0, value: 0,\n    itemStyle: { color: f.bits[c.index] === '1' ? '#49d9df' : '#ffbf61', borderWidth: 0 }\n  }))) }]\n}));\nreturn {\n  baseOption: {\n    backgroundColor: '#071525', animation: false,\n    title: { left: 20, top: 15, textStyle: { color: '#f4eee2', fontSize: 18 },\n      subtext: 'Drag to orbit · scroll to zoom\\nOSM footprints / model heights · ground preview 8 m\\nCanopy in shadows, not individual 3D trees',\n      subtextStyle: { color: '#49d9df', fontSize: 11 } },\n    aria: { enabled: true, description: 'Real OSM buildings extruded by model heights and date-specific shade ground samples. Graphics lighting is illustrative, not the shade calculation.' },\n    timeline: { axisType: 'category', autoPlay: false, bottom: 10, left: 30, right: 30,\n      data: ['08:00', '12:00', '16:00'], currentIndex: 1, label: { color: '#f4eee2' },\n      controlStyle: { showPlayBtn: false, color: '#f4eee2', borderColor: '#f4eee2' },\n      lineStyle: { color: '#f4eee2' }, progress: { lineStyle: { color: '#49d9df' }, itemStyle: { color: '#49d9df' } },\n      checkpointStyle: { color: '#49d9df' }, itemStyle: { color: '#49d9df' } },\n    series: [{\n      type: 'map3D', map: mapName, shading: 'lambert', regionHeight: 0,\n      boxWidth, boxDepth, boxHeight: 65,\n      viewControl: { alpha: 48, beta: 18, distance: context.panel.chart.getWidth() < 600 ? 900 : 550,\n        minDistance: 180, maxDistance: 1800 },\n      light: { main: { intensity: 0.6, shadow: false }, ambient: { intensity: 0.4 } },\n      itemStyle: { opacity: 1, borderWidth: 0 }, data: []\n    }]\n  }, options: frames\n};\n"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sr_shadow_payload(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0)) AS payload"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "volkovlabs-echarts-panel",
+      "title": "01 · Exposed stretch / you're here",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 118,
+        "w": 16,
+        "h": 12
+      },
+      "options": {
+        "editorMode": "code",
+        "renderer": "canvas",
+        "map": "none",
+        "themeEditor": {
+          "name": "default",
+          "config": "{}"
+        },
+        "getOption": "const field = context.panel.data.series[0]?.fields.find(f => f.name === 'payload');\nif (!field || !field.values.length) throw new Error('Route payload unavailable');\nconst raw = field.values[0];\nconst d = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst exposedView = true;\nconst cyan = '#49d9df', amber = '#ffbf61', ivory = '#f4eee2';\nconst fastest = d.routes.find(r => r.variant === 'fastest').points;\nlet longest = { length: 0, start: 0, end: 0 }, runStart = 0;\nfastest.slice(0, -1).forEach((p, i) => {\n  if (fastest[i + 1][2] <= p[2]) return;\n  if (p[3]) runStart = i + 1;\n  else {\n    const length = fastest[i + 1][2] - fastest[runStart][2];\n    if (length > longest.length) longest = { length, start: runStart, end: i + 1 };\n  }\n});\nconst markerIndex = Math.floor((longest.start + longest.end) / 2);\nconst points = exposedView && longest.length > 0 ? fastest.slice(longest.start, longest.end + 1) : d.routes.flatMap(r => r.points);\nif (!points.length) throw new Error('No connected route samples');\nconst xs = points.map(p => p[0]), ys = points.map(p => p[1]);\nconst pad = Math.max(0.0012, (Math.max(...xs) - Math.min(...xs)) * 0.15);\ncontext.echarts.registerMap('shaderoute-coverage', {\n  type: 'FeatureCollection',\n  features: [{ type: 'Feature', properties: { name: 'Model coverage' }, geometry: d.coverage }, ...(d.buildings || [])]\n});\nconst lineData = r => r.points.slice(0, -1).map((p, i) => ({\n  coords: [p.slice(0, 2), r.points[i + 1].slice(0, 2)],\n  name: `${r.variant === 'shade' ? 'More shade' : 'Fastest'} · ${p[3] ? 'modelled shade' : 'direct sun'}`,\n  lineStyle: { color: p[3] ? cyan : amber }\n}));\nconst series = d.routes.flatMap(r => [\n  { type: 'lines', coordinateSystem: 'geo', geoIndex: 0, silent: true, z: 2,\n    data: lineData(r).map(({ coords }) => ({ coords })), lineStyle: { color: ivory, width: 10, opacity: 0.7 } },\n  { type: 'lines', coordinateSystem: 'geo', geoIndex: 0, z: 3, data: lineData(r),\n    lineStyle: { width: 6, opacity: 1, type: r.variant === 'shade' ? 'dashed' : 'solid' } }\n]);\nseries.unshift({\n  type: 'lines', coordinateSystem: 'geo', geoIndex: 0, polyline: true, silent: true, z: 1,\n  data: (d.network || []).map(coords => ({ coords })),\n  lineStyle: { color: ivory, width: 1, opacity: 0.2 }\n});\nseries.push({\n  type: 'scatter', coordinateSystem: 'geo', geoIndex: 0, symbolSize: 16, z: 5,\n  itemStyle: { color: ivory, borderColor: '#071525', borderWidth: 3 },\n  label: { show: true, position: 'top', color: ivory, fontSize: 12, width: 170,\n    overflow: 'truncate', formatter: p => p.name },\n  data: [{ name: d.start.name, value: d.start.coordinate },\n    { name: d.end.name, value: d.end.coordinate }]\n}, {\n  type: 'lines', coordinateSystem: 'geo', geoIndex: 1, polyline: true, silent: true,\n  data: [{ coords: d.coverage.coordinates[0] }],\n  lineStyle: { color: ivory, width: 2, type: 'dashed', opacity: 0.8 }\n}, {\n  type: 'lines', coordinateSystem: 'geo', geoIndex: 1,\n  data: d.routes.map(r => ({ coords: r.points.map(p => p.slice(0, 2)), polyline: true })),\n  polyline: true, lineStyle: { color: cyan, width: 2, opacity: 1 }\n});\nif (exposedView && longest.length > 0) series.push({\n  type: 'scatter', coordinateSystem: 'geo', symbol: 'pin', symbolSize: 40, z: 9,\n  itemStyle: { color: amber },\n  label: { show: true, position: 'top', color: ivory, fontSize: 13, formatter: '01 · Exposed stretch' },\n  data: [{ value: fastest[markerIndex].slice(0, 2) }]\n});\nconst width = context.panel.chart.getWidth();\nconst ribbon = [];\nif (exposedView) {\n  fastest.slice(0, -1).forEach((p, i) => {\n    const span = fastest[i + 1][2] - p[2];\n    if (span > 0) ribbon.push({ type: 'rect', left: 24 + p[2] / fastest.at(-1)[2] * (width - 48),\n      bottom: 68, shape: { width: Math.max(0.5, span / fastest.at(-1)[2] * (width - 48)), height: 13 },\n      style: { fill: p[3] ? cyan : amber } });\n  });\n  ribbon.push({ type: 'text', left: 24, bottom: 98,\n    style: { text: width < 600\n      ? `Shade ribbon · ${longest.length > 0 ? \"you're here ↓\" : 'no exposed stretch this hour'}`\n      : `Shade along the walk · ${longest.length > 0 ? \"You're here ↓ at the exposed stretch\" : 'No exposed stretch at this hour'}`, fill: ivory, font: '11px sans-serif' } });\n  if (longest.length > 0) ribbon.push({ type: 'line',\n    shape: { x1: 24 + fastest[markerIndex][2] / fastest.at(-1)[2] * (width - 48), y1: context.panel.chart.getHeight() - 88,\n      x2: 24 + fastest[markerIndex][2] / fastest.at(-1)[2] * (width - 48), y2: context.panel.chart.getHeight() - 62 },\n    style: { stroke: ivory, lineWidth: 3 } });\n}\nreturn {\n  backgroundColor: '#071525', animation: false,\n  aria: { enabled: true, label: { description: `Both walking routes: ${d.start.name} to ${d.end.name}. Cyan is geometric shade; amber is direct sun.` } },\n  tooltip: { trigger: 'item' },\n  geo: [{\n    map: 'shaderoute-coverage', roam: true, left: 18, right: 18, top: 75, bottom: exposedView ? 125 : 65,\n    boundingCoords: [[Math.min(...xs) - pad, Math.max(...ys) + pad],\n      [Math.max(...xs) + pad, Math.min(...ys) - pad]],\n    itemStyle: { areaColor: '#0c2136', borderColor: ivory, borderType: 'dashed' },\n    emphasis: { disabled: true }\n  }, {\n    map: 'shaderoute-coverage', roam: false, right: 18, top: 72,\n    width: width < 600 ? 85 : 130, height: width < 600 ? 100 : 155,\n    itemStyle: { areaColor: '#071525', borderColor: ivory, borderType: 'dashed' },\n    emphasis: { disabled: true }, silent: true\n  }],\n  graphic: [\n    { type: 'text', left: 24, top: 20, style: { text: exposedView ? '04 / THE STREET' : '01 / THE CHOICE', fill: cyan, font: '600 13px sans-serif' } },\n    { type: 'text', left: 24, top: 43, style: { text: exposedView ? `${(longest.length / 80).toFixed(1)} min · longest exposed stretch` : `Both routes · ${d.departure} IST`, fill: ivory, font: `${width < 600 ? 14 : 18}px sans-serif` } },\n    { type: 'text', left: 24, bottom: 36, style: { text: 'CYAN · SHADE     AMBER · SUN', fill: ivory, font: '12px sans-serif' } },\n    { type: 'text', left: 24, bottom: 15, style: { text: width < 600 ? 'Pan / zoom · network estimates · inset = coverage' : 'Solid fastest · dashed more shade · inset = coverage · pan / zoom · network estimates', fill: ivory, font: '11px sans-serif' } },\n    ...ribbon\n  ].map(element => ({ ...element, z: 100 })), series\n};\n"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sr_map_payload(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0)) AS payload"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "text",
+      "title": "Your street photo",
+      "transparent": true,
+      "gridPos": {
+        "x": 16,
+        "y": 118,
+        "w": 8,
+        "h": 12
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"background:#071525;color:#f4eee2;padding:24px;font-size:24px;overflow-wrap:anywhere\">Street photo · pending<br><small style=\"font-size:14px\">Add your own photo in docs/photos/<br>interactive-exposed-street.jpg<br>No generated image is presented as field evidence.</small></div>"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 18,
+      "type": "text",
+      "title": "Current weather",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 130,
+        "w": 24,
+        "h": 8
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"background:#071525;color:#f4eee2;padding:18px 24px;font-family:Arial,sans-serif\">\n<div style=\"color:#49d9df;font-size:13px;letter-spacing:2px\">LIVE / HOURLY WEATHER</div>\n<h1 style=\"font-size:clamp(25px,3vw,42px);line-height:1.1;margin:10px 0\">The weather behind the answer.</h1>\n<p style=\"font-size:14px;line-height:1.5;margin:0\">Hourly Open-Meteo forecast, shared by both routes. Range end chooses route time; range filters this chart. Reload manually.</p></div>"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Weather · your selected range",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 138,
+        "w": 24,
+        "h": 10
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "custom": {
+            "lineWidth": 2
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cloud cover"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UV"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT ts AS time,temperature AS \"Temperature\",apparent_temperature AS \"Feels like\",\n cloud_cover AS \"Cloud cover\",uv_index AS \"UV\"\n FROM weather_hourly WHERE scenario='live' AND $__timeFilter(ts) ORDER BY ts LIMIT 72"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "gauge",
+      "title": "Feels like · selected hour",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 148,
+        "w": 12,
+        "h": 7
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 50,
+          "unit": "celsius",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#157354",
+                "value": null
+              },
+              {
+                "color": "#ffbf61",
+                "value": 32
+              },
+              {
+                "color": "#cf4b49",
+                "value": 40
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT max(feels_like) AS value FROM sr_summary(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0))"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "gauge",
+      "title": "UV · selected hour",
+      "transparent": true,
+      "gridPos": {
+        "x": 12,
+        "y": 148,
+        "w": 12,
+        "h": 7
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 12,
+          "unit": "none",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#157354",
+                "value": null
+              },
+              {
+                "color": "#ffbf61",
+                "value": 3
+              },
+              {
+                "color": "#cf4b49",
+                "value": 6
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT max(uv) AS value FROM sr_summary(${start:sqlstring},${end:sqlstring},to_timestamp(${__to}/1000.0))"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "text",
+      "title": "How we know",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 155,
+        "w": 24,
+        "h": 8
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"background:#071525;color:#f4eee2;padding:18px 24px;font-family:Arial,sans-serif\">\n<div style=\"color:#49d9df;font-size:13px;letter-spacing:2px\">05 / HOW WE KNOW</div>\n<h1 style=\"font-size:clamp(25px,3vw,42px);line-height:1.1;margin:10px 0\">How we know.</h1>\n<p style=\"font-size:14px;line-height:1.5;margin:0\">Estimates, with their uncertainty visible. <a href=\"https://github.com/gowthamsandaka/shaderoute\">Read the code and source notes on GitHub</a>.</p></div>"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 23,
+      "type": "stat",
+      "title": "Most building heights are estimated.",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 163,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffbf61"
+          }
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT value AS \"Default-height buildings\" FROM coverage WHERE metric='building_height_default_pct'"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "text",
+      "title": "OpenStreetMap",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 167,
+        "w": 8,
+        "h": 7
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"background:#071525;color:#f4eee2;padding:18px\"><h2 style=\"color:#49d9df;margin:0 0 12px\">OpenStreetMap</h2><p style=\"margin:0 0 10px;line-height:1.4\">Walking network and building footprints</p><a href=\"https://www.openstreetmap.org/copyright\">ODbL 1.0 · © contributors</a></div>"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 25,
+      "type": "text",
+      "title": "Meta / WRI",
+      "transparent": true,
+      "gridPos": {
+        "x": 8,
+        "y": 167,
+        "w": 8,
+        "h": 7
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"background:#071525;color:#f4eee2;padding:18px\"><h2 style=\"color:#49d9df;margin:0 0 12px\">Meta / WRI</h2><p style=\"margin:0 0 10px;line-height:1.4\">Canopy height · imagery Feb–Apr 2020</p><a href=\"https://data.source.coop/tge-labs/meta-chm-v2/\">CC BY 4.0</a></div>"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 26,
+      "type": "text",
+      "title": "Open-Meteo",
+      "transparent": true,
+      "gridPos": {
+        "x": 16,
+        "y": 167,
+        "w": 8,
+        "h": 7
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"background:#071525;color:#f4eee2;padding:18px\"><h2 style=\"color:#49d9df;margin:0 0 12px\">Open-Meteo</h2><p style=\"margin:0 0 10px;line-height:1.4\">Hourly weather forecast / retained hourly data</p><a href=\"https://open-meteo.com/\">CC BY 4.0</a></div>"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 27,
+      "type": "text",
+      "title": "Model illustration · not evidence",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 174,
+        "w": 24,
+        "h": 12
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"text-align:center;color:#f4eee2\">Model illustration · not field evidence<br><img style=\"max-width:100%;max-height:330px\" alt=\"Supplied ShadeRoute model concept illustration, not actual route data\" src=\"https://raw.githubusercontent.com/gowthamsandaka/shaderoute/main/docs/images/shaderoute-method-concept.png\"></div>"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 28,
+      "type": "text",
+      "title": "Assumptions / limits",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 186,
+        "w": 24,
+        "h": 20
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"background:#071525;color:#f4eee2;padding:24px;line-height:1.5;font-size:14px\">\n<h2 style=\"color:#49d9df\">An estimate, with limits.</h2>\n<p>Real OSM buildings + canopy heights → 2 m shadow grid → weighted 5 m walk samples.</p>\n<p>Walking speed: 4.8 km/h. The departure-hour shade is held for the whole network walk. “Coolest” means least modelled sun, not measured temperature. Clouds do not erase geometric exposure.</p>\n<p>Landmark access (up to 150 m) is not modelled. Night / sun below 3° does not mean safe conditions.</p>\n<p>Hourly weather refresh can be delayed. Model history: two previous days + today. Refresh manually. The 3D ground is real model output; graphics lighting is illustrative.</p>\n<p><a href=\"https://github.com/gowthamsandaka/shaderoute/blob/main/docs/INTERACTIVE.md\">Calculation details, verdict rules and limitations</a></p>\n<p style=\"color:#ffbf61;font-size:18px\">Modeled sun exposure · not safety advice</p></div>"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 29,
+      "type": "table",
+      "title": "Other walks · detour check",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 206,
+        "w": 24,
+        "h": 10
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "lg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "cellOptions": {
+              "type": "auto",
+              "wrapText": true
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Walk"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hour"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Result"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fg90un5lo1iiof"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fg90un5lo1iiof"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT r.from_label||' → '||r.to_label AS \"Walk\",\n s.hour_local::text||':00 IST' AS \"Hour\",\n CASE WHEN max(s.sun_minutes) FILTER(WHERE r.variant='fastest')-\n max(s.sun_minutes) FILTER(WHERE r.variant='shade')<1 THEN 'No detour needed'\n ELSE round((max(s.sun_minutes) FILTER(WHERE r.variant='fastest')-\n max(s.sun_minutes) FILTER(WHERE r.variant='shade'))::numeric,1)||' min less sun' END AS \"Result\"\n FROM routes r JOIN route_hour_summary s USING(route_id)\n WHERE s.scenario='live' AND s.date=(to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::date\n AND s.hour_local=least(18,greatest(6,extract(hour FROM to_timestamp(${__to}/1000.0) AT TIME ZONE 'Asia/Kolkata')::integer))\n GROUP BY r.trip_id,r.from_label,r.to_label,s.hour_local ORDER BY r.trip_id"
+        }
+      ]
+    }
+  ]
+}

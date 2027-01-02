@@ -32,6 +32,16 @@ def test_weather_preserves_zero_cloud_cover_and_local_timezone():
     assert records[0][3] is None
 
 
+def test_forecast_requests_the_two_day_time_picker_history():
+    with patch("shaderoute.weather.load_settings", return_value={"weather_forecast_days": 7, "timezone": "Asia/Kolkata"}), \
+         patch("shaderoute.weather.route_center", return_value=(13.04, 80.24)), \
+         patch("shaderoute.weather._recent_forecast", return_value=None), \
+         patch("shaderoute.weather._get_weather", side_effect=requests.ConnectionError("stop after request")) as get:
+        with pytest.raises(requests.ConnectionError):
+            fetch_live_weather()
+        assert get.call_args.args[1]["past_days"] == 2
+
+
 @pytest.mark.skipif(os.environ.get("SHADEROUTE_INTEGRATION") != "1", reason="requires initialized PostGIS")
 def test_blocked_weather_api_keeps_last_good_data_and_records_failure():
     with connect() as connection:

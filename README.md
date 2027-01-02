@@ -4,12 +4,22 @@ Compare real Chennai walking routes and departure hours using estimated shade,
 sun minutes and archived/forecast weather. The shortest route is not always the
 least sunny. ShadeRoute uses public OpenStreetMap streets/buildings, Meta/WRI
 canopy-height COGs, pvlib solar geometry and Open-Meteo weather, with no visitor
-location collection, accounts, machine learning or custom Grafana plugins.
+location collection, machine learning or custom Grafana plugins.
 
 **This is a shade and sun-exposure estimate, not street-level temperature,
 medical advice, heat-safety advice or a guarantee of a walkable/accessibility-safe route.**
 
 ## Delivery status
+
+## Interactive dashboard: choose your walk
+
+[Open ShadeRoute — Choose your walk.](https://gowthamb1711.grafana.net/d/shaderoute-interactive)
+in the personal stack (sign-in required). Choose among 47 real OSM landmarks;
+pgRouting calculates fastest and least-exposed routes for the selected date/hour.
+Canvas verdict, animated Business Charts replay, actual shadow grids and OSM
+building extrusions use the existing model and Neon datasource. The old public
+story stays unchanged as the backup. See the
+[interactive guide, route checks, limitations and Free-tier budget](./docs/INTERACTIVE.md).
 
 ## Golden Grot entry: Same walk. Different sun.
 
@@ -35,9 +45,9 @@ The public dashboard now follows the award-quality story order:
 
 Grafana Pages are available in the personal stack for Grafana organization
 users, but they cannot be shared on the public internet. The fixed public
-dashboard remains the verified no-login judges' link. Apache ECharts/Business
-Charts are not installed or exposed, so native pie, bar, stat, table and
-timeseries panels are used instead of a broken custom plugin. The user-provided
+dashboard remains the verified no-login judges' link. The preserved public story uses native pie, bar, stat, table and timeseries
+panels. Business Charts and Canvas are enabled in the personal stack and are used
+by the separate interactive upgrade. The user-provided
 Aurora Chaser dashboard is a read-only quality reference; ShadeRoute keeps its
 own data, model and distinct story layout.
 
@@ -55,7 +65,7 @@ The main, health and fixed public-replay dashboards are connected to **Neon**.
 Datasource health is **OK: Database Connection OK**. All **1,585 Cloud panel
 queries** passed, including all 104 main scenario/trip/hour selections, with the
 entire laptop application stack stopped. Saved dashboards match repository JSON.
-Three-hour refresh and six-hour public browser monitoring run in GitHub Actions.
+Hourly refresh and six-hour public browser monitoring run in GitHub Actions.
 **The laptop, WSL, local Docker, PostGIS and PDC are not required for Cloud use.**
 No paid feature was enabled.
 The personal repository is https://github.com/gowthamsandaka/shaderoute.

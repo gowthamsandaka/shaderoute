@@ -1,0 +1,564 @@
+[
+  {
+    "width": 1920,
+    "panels": [
+      {
+        "panel": 1,
+        "title": null,
+        "width": 1812,
+        "height": 372
+      },
+      {
+        "panel": 2,
+        "title": null,
+        "width": 1812,
+        "height": 714
+      },
+      {
+        "panel": 3,
+        "title": null,
+        "width": 902,
+        "height": 182
+      },
+      {
+        "panel": 4,
+        "title": null,
+        "width": 902,
+        "height": 182
+      },
+      {
+        "panel": 5,
+        "title": null,
+        "width": 1812,
+        "height": 296
+      },
+      {
+        "panel": 6,
+        "title": null,
+        "width": 902,
+        "height": 524
+      },
+      {
+        "panel": 7,
+        "title": null,
+        "width": 902,
+        "height": 524
+      },
+      {
+        "panel": 8,
+        "title": null,
+        "width": 1812,
+        "height": 296
+      },
+      {
+        "panel": 9,
+        "title": null,
+        "width": 599,
+        "height": 448
+      },
+      {
+        "panel": 10,
+        "title": null,
+        "width": 599,
+        "height": 448
+      },
+      {
+        "panel": 11,
+        "title": null,
+        "width": 599,
+        "height": 448
+      },
+      {
+        "panel": 12,
+        "title": null,
+        "width": 1812,
+        "height": 372
+      },
+      {
+        "panel": 13,
+        "title": null,
+        "width": 1812,
+        "height": 258
+      },
+      {
+        "panel": 14,
+        "title": null,
+        "width": 1812,
+        "height": 296
+      },
+      {
+        "panel": 15,
+        "title": null,
+        "width": 1812,
+        "height": 638
+      },
+      {
+        "panel": 16,
+        "title": null,
+        "width": 1205,
+        "height": 448
+      },
+      {
+        "panel": 17,
+        "title": null,
+        "width": 599,
+        "height": 448
+      },
+      {
+        "panel": 18,
+        "title": null,
+        "width": 1812,
+        "height": 296
+      },
+      {
+        "panel": 19,
+        "title": null,
+        "width": 1812,
+        "height": 372
+      },
+      {
+        "panel": 20,
+        "title": null,
+        "width": 902,
+        "height": 258
+      },
+      {
+        "panel": 21,
+        "title": null,
+        "width": 902,
+        "height": 258
+      },
+      {
+        "panel": 22,
+        "title": null,
+        "width": 1812,
+        "height": 296
+      },
+      {
+        "panel": 23,
+        "title": null,
+        "width": 1812,
+        "height": 144
+      },
+      {
+        "panel": 24,
+        "title": null,
+        "width": 599,
+        "height": 258
+      },
+      {
+        "panel": 25,
+        "title": null,
+        "width": 599,
+        "height": 258
+      },
+      {
+        "panel": 26,
+        "title": null,
+        "width": 599,
+        "height": 258
+      },
+      {
+        "panel": 27,
+        "title": null,
+        "width": 1812,
+        "height": 448
+      },
+      {
+        "panel": 28,
+        "title": null,
+        "width": 1812,
+        "height": 752
+      },
+      {
+        "panel": 29,
+        "title": null,
+        "width": 1812,
+        "height": 372
+      }
+    ],
+    "decodedQueryBytes": 345748,
+    "queryResponses": 21,
+    "controls": {
+      "replayPaused": "fastest replay, 2% of walk, 0.0 minutes of modelled sun so far.",
+      "replayCompleted": "fastest replay, 100% of walk, 0.0 minutes of modelled sun so far.",
+      "selectedEnd": "GN Chetty Road · bus_stop",
+      "ranges": [
+        {
+          "range": "Last 24 hours",
+          "weatherRows": 24
+        },
+        {
+          "range": "Last 2 days",
+          "weatherRows": 48
+        },
+        {
+          "range": "Last 2 hours",
+          "weatherRows": 2
+        }
+      ]
+    }
+  },
+  {
+    "width": 1366,
+    "panels": [
+      {
+        "panel": 1,
+        "title": null,
+        "width": 1258,
+        "height": 372
+      },
+      {
+        "panel": 2,
+        "title": null,
+        "width": 1258,
+        "height": 714
+      },
+      {
+        "panel": 3,
+        "title": null,
+        "width": 625,
+        "height": 182
+      },
+      {
+        "panel": 4,
+        "title": null,
+        "width": 625,
+        "height": 182
+      },
+      {
+        "panel": 5,
+        "title": null,
+        "width": 1258,
+        "height": 296
+      },
+      {
+        "panel": 6,
+        "title": null,
+        "width": 625,
+        "height": 524
+      },
+      {
+        "panel": 7,
+        "title": null,
+        "width": 625,
+        "height": 524
+      },
+      {
+        "panel": 8,
+        "title": null,
+        "width": 1258,
+        "height": 296
+      },
+      {
+        "panel": 9,
+        "title": null,
+        "width": 414,
+        "height": 448
+      },
+      {
+        "panel": 10,
+        "title": null,
+        "width": 414,
+        "height": 448
+      },
+      {
+        "panel": 11,
+        "title": null,
+        "width": 414,
+        "height": 448
+      },
+      {
+        "panel": 12,
+        "title": null,
+        "width": 1258,
+        "height": 372
+      },
+      {
+        "panel": 13,
+        "title": null,
+        "width": 1258,
+        "height": 258
+      },
+      {
+        "panel": 14,
+        "title": null,
+        "width": 1258,
+        "height": 296
+      },
+      {
+        "panel": 15,
+        "title": null,
+        "width": 1258,
+        "height": 638
+      },
+      {
+        "panel": 16,
+        "title": null,
+        "width": 836,
+        "height": 448
+      },
+      {
+        "panel": 17,
+        "title": null,
+        "width": 414,
+        "height": 448
+      },
+      {
+        "panel": 18,
+        "title": null,
+        "width": 1258,
+        "height": 296
+      },
+      {
+        "panel": 19,
+        "title": null,
+        "width": 1258,
+        "height": 372
+      },
+      {
+        "panel": 20,
+        "title": null,
+        "width": 625,
+        "height": 258
+      },
+      {
+        "panel": 21,
+        "title": null,
+        "width": 625,
+        "height": 258
+      },
+      {
+        "panel": 22,
+        "title": null,
+        "width": 1258,
+        "height": 296
+      },
+      {
+        "panel": 23,
+        "title": null,
+        "width": 1258,
+        "height": 144
+      },
+      {
+        "panel": 24,
+        "title": null,
+        "width": 414,
+        "height": 258
+      },
+      {
+        "panel": 25,
+        "title": null,
+        "width": 414,
+        "height": 258
+      },
+      {
+        "panel": 26,
+        "title": null,
+        "width": 414,
+        "height": 258
+      },
+      {
+        "panel": 27,
+        "title": null,
+        "width": 1258,
+        "height": 448
+      },
+      {
+        "panel": 28,
+        "title": null,
+        "width": 1258,
+        "height": 752
+      },
+      {
+        "panel": 29,
+        "title": null,
+        "width": 1258,
+        "height": 372
+      }
+    ],
+    "decodedQueryBytes": 345748,
+    "queryResponses": 21
+  },
+  {
+    "width": 390,
+    "panels": [
+      {
+        "panel": 1,
+        "title": null,
+        "width": 338,
+        "height": 372
+      },
+      {
+        "panel": 2,
+        "title": null,
+        "width": 338,
+        "height": 714
+      },
+      {
+        "panel": 3,
+        "title": null,
+        "width": 338,
+        "height": 182
+      },
+      {
+        "panel": 4,
+        "title": null,
+        "width": 338,
+        "height": 182
+      },
+      {
+        "panel": 5,
+        "title": null,
+        "width": 338,
+        "height": 296
+      },
+      {
+        "panel": 6,
+        "title": null,
+        "width": 338,
+        "height": 524
+      },
+      {
+        "panel": 7,
+        "title": null,
+        "width": 338,
+        "height": 524
+      },
+      {
+        "panel": 8,
+        "title": null,
+        "width": 338,
+        "height": 296
+      },
+      {
+        "panel": 9,
+        "title": null,
+        "width": 338,
+        "height": 448
+      },
+      {
+        "panel": 10,
+        "title": null,
+        "width": 338,
+        "height": 448
+      },
+      {
+        "panel": 11,
+        "title": null,
+        "width": 338,
+        "height": 448
+      },
+      {
+        "panel": 12,
+        "title": null,
+        "width": 338,
+        "height": 372
+      },
+      {
+        "panel": 13,
+        "title": null,
+        "width": 338,
+        "height": 258
+      },
+      {
+        "panel": 14,
+        "title": null,
+        "width": 338,
+        "height": 296
+      },
+      {
+        "panel": 15,
+        "title": null,
+        "width": 338,
+        "height": 638
+      },
+      {
+        "panel": 16,
+        "title": null,
+        "width": 338,
+        "height": 448
+      },
+      {
+        "panel": 17,
+        "title": null,
+        "width": 338,
+        "height": 448
+      },
+      {
+        "panel": 18,
+        "title": null,
+        "width": 338,
+        "height": 296
+      },
+      {
+        "panel": 19,
+        "title": null,
+        "width": 338,
+        "height": 372
+      },
+      {
+        "panel": 20,
+        "title": null,
+        "width": 338,
+        "height": 258
+      },
+      {
+        "panel": 21,
+        "title": null,
+        "width": 338,
+        "height": 258
+      },
+      {
+        "panel": 22,
+        "title": null,
+        "width": 338,
+        "height": 296
+      },
+      {
+        "panel": 23,
+        "title": null,
+        "width": 338,
+        "height": 144
+      },
+      {
+        "panel": 24,
+        "title": null,
+        "width": 338,
+        "height": 258
+      },
+      {
+        "panel": 25,
+        "title": null,
+        "width": 338,
+        "height": 258
+      },
+      {
+        "panel": 26,
+        "title": null,
+        "width": 338,
+        "height": 258
+      },
+      {
+        "panel": 27,
+        "title": null,
+        "width": 338,
+        "height": 448
+      },
+      {
+        "panel": 28,
+        "title": null,
+        "width": 338,
+        "height": 752
+      },
+      {
+        "panel": 29,
+        "title": null,
+        "width": 338,
+        "height": 372
+      }
+    ],
+    "decodedQueryBytes": 345748,
+    "queryResponses": 21
+  }
+]

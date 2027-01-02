@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node --check dashboard.spec.mjs",
+    "build": "node --check dashboard.spec.mjs && node --check interactive-validation.mjs && node --check run-interactive.mjs",
     "test": "playwright test --workers=1"
   },
   "devDependencies": {
