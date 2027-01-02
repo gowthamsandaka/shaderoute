@@ -110,7 +110,10 @@ def ingest_graph() -> dict[str, int]:
 
 def refresh_edge_hours(
     today: date, include_canopy: bool = True, only_hour: tuple[date, int] | None = None,
+    calendar_day: date | None = None,
 ) -> int:
+    if only_hour is not None and calendar_day is not None:
+        raise ValueError("Choose one model hour or one calendar date, not both")
     if only_hour is not None and not 0 <= only_hour[1] <= 23:
         raise ValueError("Model hour must be between 0 and 23")
     edge_cache = "routing_edge_hours" if include_canopy else "routing_edge_hours_nocanopy"
@@ -145,10 +148,11 @@ def refresh_edge_hours(
         rows, cols = np.asarray(rows), np.asarray(cols)
         if np.any(rows < 0) or np.any(cols < 0) or np.any(rows >= height.shape[0]) or np.any(cols >= height.shape[1]):
             raise RuntimeError("Routing samples lie outside the measured model grid")
-        days = (only_hour[0],) if only_hour else (
+        days = (calendar_day,) if calendar_day is not None else (only_hour[0],) if only_hour else (
             today - timedelta(days=2), today - timedelta(days=1), today, today + timedelta(days=1))
         for day in days:
-            for hour in ((only_hour[1],) if only_hour else range(24)):
+            hours = range(6, 19) if calendar_day is not None else (only_hour[1],) if only_hour else range(24)
+            for hour in hours:
                 if (day, hour) in completed and (hour not in (8, 12, 16) or (day, hour) in tiles_completed):
                     continue
                 azimuth, elevation = solar_position(day, hour, float(center_lat), float(center_lon), str(settings["timezone"]))
@@ -204,6 +208,9 @@ def refresh_edge_hours(
                                      width,height,bits,azimuth,elevation FROM sr_tile_stage WHERE true
                                    ON CONFLICT(date,hour_local,tile_x,tile_y) DO NOTHING""")
                 count += len(incoming)
+                if calendar_day is not None:
+                    logging.getLogger("shaderoute").info(
+                        "%s %02d:00 IST: %s model edge rows written", day, hour, len(incoming))
     with connect() as connection:
         connection.execute(
             f"""DELETE FROM {edge_cache} WHERE date < %s

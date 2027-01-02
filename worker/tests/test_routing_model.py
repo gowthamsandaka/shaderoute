@@ -21,8 +21,8 @@ def test_exposure_rejects_mismatched_or_reversed_samples():
         sampled_exposure(np.array([5, 0]), np.array([0, 1]))
 
 
-@pytest.mark.parametrize(("include_canopy", "single_hour"), [(True, False), (False, False), (False, True)])
-def test_refresh_prepares_next_day_without_recomputing_cached_hours(monkeypatch, tmp_path, include_canopy, single_hour):
+@pytest.mark.parametrize(("include_canopy", "mode"), [(True, "daily"), (False, "daily"), (False, "hour"), (True, "calendar")])
+def test_refresh_prepares_next_day_without_recomputing_cached_hours(monkeypatch, tmp_path, include_canopy, mode):
     today = date(2026, 12, 31)
     cached_days = [today - timedelta(days=n) for n in (2, 1, 0)]
     writes = []
@@ -72,7 +72,9 @@ def test_refresh_prepares_next_day_without_recomputing_cached_hours(monkeypatch,
     monkeypatch.setattr(routing_model, "solar_position", lambda *args: (0, 90))
     monkeypatch.setattr(routing_model, "compute_shadow_mask", lambda *args: np.array([[1, 0]]))
 
-    only_hour = (today + timedelta(days=1), 12) if single_hour else None
-    assert routing_model.refresh_edge_hours(today, include_canopy, only_hour) == (1 if single_hour else 24)
+    only_hour = (today + timedelta(days=1), 12) if mode == "hour" else None
+    calendar_day = today + timedelta(days=1) if mode == "calendar" else None
+    expected_hours = {12} if mode == "hour" else set(range(6, 19)) if mode == "calendar" else set(range(24))
+    assert routing_model.refresh_edge_hours(today, include_canopy, only_hour, calendar_day) == len(expected_hours)
     assert {row[1] for row in writes} == {date(2027, 1, 1)}
-    assert {row[2] for row in writes} == ({12} if single_hour else set(range(24)))
+    assert {row[2] for row in writes} == expected_hours
