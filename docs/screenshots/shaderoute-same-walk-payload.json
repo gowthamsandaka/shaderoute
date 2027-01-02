@@ -1,0 +1,27 @@
+{
+  "measuredAt": "2027-01-02T09:29:18.296Z",
+  "unit": "bytes; query responses exclude dashboards assets, map tiles, and HTTP headers",
+  "loads": [
+    {
+      "device": "desktop",
+      "queries": 18,
+      "decodedQueryBytes": 58680,
+      "transferredQueryBodyBytes": 42530,
+      "fullHttpBytes": 8787313,
+      "returnedRows": 2189
+    },
+    {
+      "device": "mobile",
+      "queries": 18,
+      "decodedQueryBytes": 58680,
+      "transferredQueryBodyBytes": 42527,
+      "fullHttpBytes": 3790261,
+      "returnedRows": 2189
+    }
+  ],
+  "mapTileResponses": {
+    "osm": 32,
+    "satellite": 51
+  },
+  "imageResponses": 4
+}

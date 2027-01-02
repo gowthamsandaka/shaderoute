@@ -299,6 +299,18 @@ def validate_shape(dashboard):
                 "Hero and exposed-stretch maps must use the tested satellite basemap")
         require(any(panel["id"] == 20 and panel["type"] == "stat" for panel in panels),
                 "Computed exposed-stretch callout is missing")
+        hero_map = next(panel for panel in panels if panel["id"] == 5)
+        endpoint_layers = [layer for layer in hero_map["options"]["layers"]
+                           if layer["filterData"]["options"] in ("C", "D")]
+        require(len(endpoint_layers) == 2
+                and all(layer["config"]["style"]["text"] == {"field": "endpoint"}
+                        and layer["config"]["showLegend"] for layer in endpoint_layers),
+                "Hero route map is missing data-backed start/finish labels")
+        midpoint = next(panel for panel in panels if panel["id"] == 19)
+        require(midpoint["options"]["layers"][1]["config"]["style"]["text"] == {"field": "label"}
+                and midpoint["options"]["layers"][1]["config"]["showLegend"]
+                and "AS label" in midpoint["targets"][1]["rawSql"],
+                "Exposed-stretch pin is missing its data-backed 01 label")
 
 
 def validate_stat_renderer(panel, row):
@@ -412,6 +424,11 @@ def validate_story_rows(panel, rows):
                         and isinstance(row["longitude"], (int, float))
                         and 12 < row["latitude"] < 14 and 79 < row["longitude"] < 82,
                         f"Map point is not a Chennai coordinate: {label}")
+            if panel["id"] == 5 and "endpoint" in row:
+                require(row["endpoint"] in ("Panagal Park", "Valluvar Kottam"),
+                        f"Hero map endpoint label is not data-backed: {label}")
+            if panel["id"] == 19 and "label" in row:
+                require(row["label"] == "01", f"Exposed-stretch pin label is incorrect: {label}")
             if panel["id"] in (13, 14, 15) and "shaded" in row:
                 require(row["shaded"] in (0, 1) and row.get("variant") in ("fastest", "shade"),
                         f"Shadow clock is missing a real route state: {label}")

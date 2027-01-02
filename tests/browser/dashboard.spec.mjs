@@ -432,17 +432,27 @@ test('Cloud public Same Walk story renders and measures desktop and phone loads'
       { timeout: 30000, message: `${device} public panels must complete their queries` },
     ).toBe((mobile ? dataPanels.length * 2 : dataPanels.length));
     await Promise.all(queryLoads);
-    await page.setViewportSize(mobile ? { width: 390, height: 2000 } : { width: 1280, height: 1200 });
+    await page.setViewportSize(mobile ? { width: 390, height: 2700 } : { width: 1280, height: 1600 });
     for (const chapter of chapters) {
-      const region = page.getByRole('region').filter({
-        has: page.getByRole('heading', { name: chapter, exact: true }),
-      });
-      await expect(region).toBeVisible();
-      await region.evaluate(element => window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - 56));
+      const heading = page.getByRole('heading', { name: chapter, exact: true });
+      await expect(heading).toBeVisible();
+      await heading.evaluate(element => window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - 56));
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await page.screenshot({
         path: `${screenshots}/shaderoute-same-walk-${mobile ? 'phone' : 'desktop'}-${chapter.slice(0, 2)}.png`,
       });
+      if (mobile && chapter === '05 / HOW WE KNOW') {
+        const footer = page.getByRole('region').filter({
+          has: page.getByRole('heading', { name: 'Assumptions, uncertainty and footer', exact: true }),
+        }).frameLocator('iframe').getByText('Modeled sun exposure · not safety advice', { exact: true });
+        await footer.scrollIntoViewIfNeeded();
+        await expect(footer).toBeVisible();
+        const box = await footer.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height).toBeLessThanOrEqual(2700);
+        await page.screenshot({ path: `${screenshots}/shaderoute-same-walk-phone-05-footer.png` });
+      }
     }
   }
   const queryPayloads = await Promise.all(queryLoads);
